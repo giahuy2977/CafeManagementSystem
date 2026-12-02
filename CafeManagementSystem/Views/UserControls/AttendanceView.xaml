@@ -41,9 +41,11 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <!-- Dòng thông tin ngày giờ và nhân viên -->
+                <!-- Dòng thông tin ngày giờ và ca hôm nay -->
                 <Grid Grid.Row="0" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -52,27 +54,91 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="TxtCurrentDateTime" Text="Hôm nay: Thứ Sáu, 20/11/2026" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TxtCurrentDateTime"
+                                   Text="{Binding CurrentDateText, FallbackValue='Hôm nay: Thứ Tư, 02/12/2026'}"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center"/>
                         <Border Background="{StaticResource TintBrush}" CornerRadius="6" Padding="8,3" Margin="16,0,0,0">
-                            <TextBlock Text="Ca hôm nay: Ca Sáng (07:00 - 15:00)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource PrimaryBrush}"/>
+                            <TextBlock Text="{Binding TodayShiftText, FallbackValue='Ca hôm nay: Ca Sáng (07:00 - 15:00)'}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource PrimaryBrush}"/>
                         </Border>
                     </StackPanel>
 
                     <!-- Badge trạng thái hiện tại -->
-                    <Border Grid.Column="1" 
+                    <Border Grid.Column="1"
                             x:Name="BadgeShiftStatus"
-                            Background="{StaticResource StatusOkBgBrush}" 
-                            CornerRadius="6" 
+                            CornerRadius="6"
                             Padding="12,6">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{StaticResource StatusWarnBgBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCheckedIn}" Value="True">
+                                        <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource StatusOkBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TxtShiftStatus" Text="Đang trong ca làm (Vào ca lúc 07:05)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource StatusOkBrush}"/>
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="&#xE823;"/>
+                                        <Setter Property="Foreground" Value="{StaticResource StatusWarnBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCheckedIn}" Value="True">
+                                                <Setter Property="Text" Value="&#xE73E;"/>
+                                                <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock x:Name="TxtShiftStatus"
+                                       Text="{Binding ShiftStatusText, FallbackValue='Chưa vào ca'}"
+                                       FontSize="13"
+                                       FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource StatusWarnBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCheckedIn}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                     </Border>
                 </Grid>
 
+                <!-- Ghi chú ca làm (tuỳ chọn) -->
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0"
+                               Text="Ghi chú vào ca (tuỳ chọn):"
+                               FontSize="13"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+                    <TextBox Grid.Column="1"
+                             Height="34"
+                             Text="{Binding NoteInput, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding CanCheckIn}"
+                             Style="{StaticResource FlatTextBoxStyle}"
+                             ToolTip="Nhập ghi chú nếu có (ví dụ: Vào ca đúng giờ, đổi ca...)"/>
+                </Grid>
+
                 <!-- Cụm 2 nút Check-in / Check-out lớn -->
-                <Grid Grid.Row="1" Margin="0,8,0,12">
+                <Grid Grid.Row="2" Margin="0,4,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="16"/>
@@ -83,6 +149,8 @@
                     <Button Grid.Column="0"
                             Height="52"
                             Cursor="Hand"
+                            Command="{Binding CheckInCommand}"
+                            IsEnabled="{Binding CanCheckIn}"
                             Background="{StaticResource StatusOkBrush}"
                             Foreground="{StaticResource TextOnDarkBrush}"
                             BorderThickness="0">
@@ -98,6 +166,9 @@
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter TargetName="btnBorder" Property="Opacity" Value="0.9"/>
                                     </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="btnBorder" Property="Opacity" Value="0.45"/>
+                                    </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
@@ -107,6 +178,8 @@
                     <Button Grid.Column="2"
                             Height="52"
                             Cursor="Hand"
+                            Command="{Binding CheckOutCommand}"
+                            IsEnabled="{Binding CanCheckOut}"
                             Background="{StaticResource PrimaryBrush}"
                             Foreground="{StaticResource TextOnDarkBrush}"
                             BorderThickness="0">
@@ -122,13 +195,46 @@
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter TargetName="btnBorder" Property="Background" Value="{StaticResource PrimaryDarkBrush}"/>
                                     </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="btnBorder" Property="Opacity" Value="0.45"/>
+                                    </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
                 </Grid>
 
-                <TextBlock Grid.Row="2"
+                <!-- Banner thông báo kết quả / lỗi -->
+                <Border Grid.Row="3" CornerRadius="6" Padding="12,8" Margin="0,0,0,8">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasStatusMessage}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsErrorMessage}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsErrorMessage}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Border>
+
+                <TextBlock Grid.Row="4"
                            Text="* Lưu ý: Nhân viên bấm Check-in khi bắt đầu vào quầy thu ngân và Check-out khi hết ca để hệ thống tự động ghi nhận giờ công."
                            FontSize="12"
                            Foreground="{StaticResource TextSecondaryBrush}"/>
@@ -152,12 +258,18 @@
                 <DockPanel Grid.Row="0" Margin="0,0,0,12">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                         <TextBlock Text="Tháng:" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <ComboBox Width="140" Height="34" SelectedIndex="0" VerticalContentAlignment="Center">
-                            <ComboBoxItem Content="Tháng 11/2026"/>
-                            <ComboBoxItem Content="Tháng 10/2026"/>
-                            <ComboBoxItem Content="Tháng 09/2026"/>
-                        </ComboBox>
-                        <Button Content="Làm mới" Width="90" Height="34" Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0"/>
+                        <ComboBox Width="150"
+                                  Height="34"
+                                  ItemsSource="{Binding MonthOptions}"
+                                  SelectedItem="{Binding SelectedMonth}"
+                                  DisplayMemberPath="Label"
+                                  VerticalContentAlignment="Center"/>
+                        <Button Content="Làm mới"
+                                Width="90"
+                                Height="34"
+                                Command="{Binding RefreshCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Margin="8,0,0,0"/>
                     </StackPanel>
 
                     <TextBlock Text="Lịch Sử Chấm Công Cá Nhân"
@@ -170,21 +282,43 @@
                 <!-- Bảng DataGrid hiển thị dữ liệu chấm công -->
                 <DataGrid Grid.Row="1"
                           x:Name="DgAttendanceHistory"
+                          ItemsSource="{Binding AttendanceHistory}"
                           AutoGenerateColumns="False"
                           CanUserAddRows="False"
                           IsReadOnly="True"
                           Style="{StaticResource FlatDataGridStyle}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Ngày" Binding="{Binding Date}" Width="1.2*"/>
-                        <DataGridTextColumn Header="Ca Phân Công" Binding="{Binding ShiftName}" Width="1.5*"/>
-                        <DataGridTextColumn Header="Giờ Vào (Check-in)" Binding="{Binding CheckInTime}" Width="1.4*"/>
-                        <DataGridTextColumn Header="Giờ Ra (Check-out)" Binding="{Binding CheckOutTime}" Width="1.4*"/>
-                        <DataGridTextColumn Header="Số Giờ Làm" Binding="{Binding WorkHours}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1*"/>
+                        <DataGridTextColumn Header="Ngày" Binding="{Binding Date}" Width="1.1*"/>
+                        <DataGridTextColumn Header="Ca Phân Công" Binding="{Binding ShiftName}" Width="1.4*"/>
+                        <DataGridTextColumn Header="Giờ Vào (Check-in)" Binding="{Binding CheckInTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1.3*"/>
+                        <DataGridTextColumn Header="Giờ Ra (Check-out)" Binding="{Binding CheckOutTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1.3*"/>
+                        <DataGridTextColumn Header="Số Giờ Làm" Binding="{Binding WorkHours, StringFormat={}{0:N2} giờ}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1*"/>
                         <DataGridTemplateColumn Header="Trạng Thái" Width="1.2*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border Background="{StaticResource StatusOkBgBrush}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
-                                        <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource StatusOkBrush}"/>
+                                    <Border CornerRadius="4" Padding="8,3" HorizontalAlignment="Center">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Đang trong ca">
+                                                        <Setter Property="Background" Value="{StaticResource StatusWarnBgBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Status}" FontSize="12" FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Đang trong ca">
+                                                            <Setter Property="Foreground" Value="{StaticResource StatusWarnBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -201,7 +335,7 @@
                         Margin="-16,12,-16,-16"
                         Padding="16,10">
                     <DockPanel>
-                        <TextBlock Text="Lương tạm tính (25.000đ/h): 4.400.000đ"
+                        <TextBlock Text="{Binding EstimatedSalaryText, FallbackValue='Lương tạm tính (0đ/h): 0đ'}"
                                    DockPanel.Dock="Right"
                                    FontSize="14"
                                    FontWeight="Bold"
@@ -210,9 +344,9 @@
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Tổng số ca đã làm: " FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"/>
-                            <TextBlock Text="22 ca" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,0"/>
+                            <TextBlock Text="{Binding TotalShiftCountText, FallbackValue='0 ca'}" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,16,0"/>
                             <TextBlock Text="Tổng số giờ công: " FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"/>
-                            <TextBlock Text="176.0 giờ" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{Binding TotalWorkHoursText, FallbackValue='0.00 giờ'}" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
