@@ -3,12 +3,538 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DesignHeight="700" d:DesignWidth="1100"
              Background="{StaticResource AppBackgroundBrush}"
              FontFamily="Be Vietnam Pro, Segoe UI">
 
-    <Grid>
-       
+    <UserControl.Resources>
+        <!-- Style chữ tiền tệ căn phải cho cột Giá bán -->
+        <Style x:Key="RightCurrencyCellTextStyle"
+               TargetType="TextBlock"
+               BasedOn="{StaticResource CurrencyColumnTextStyle}">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+
+        <!-- Style ComboBox phẳng đồng bộ FlatTextBoxStyle -->
+        <Style x:Key="FlatComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="FontFamily" Value="Be Vietnam Pro, Segoe UI" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Background" Value="{StaticResource SurfaceCardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDefault}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <!-- Row 0: Header màn hình -->
+            <RowDefinition Height="Auto" />
+            <!-- Row 1: Nội dung 2 cột (Danh sách 6.5* + Inline Panel 3.5*) -->
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ================================================================ -->
+        <!-- ROW 0: TIÊU ĐỀ MÀN HÌNH & NHÃN PHÂN QUYỀN (OWNER / STAFF)        -->
+        <!-- ================================================================ -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+            <!-- Badge hiển thị chế độ quyền truy cập -->
+            <Border DockPanel.Dock="Right"
+                    CornerRadius="6"
+                    Padding="12,6"
+                    VerticalAlignment="Center">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{StaticResource StatusWarnBgBrush}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsOwner}" Value="True">
+                                <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock FontFamily="Segoe MDL2 Assets"
+                               FontSize="13"
+                               Margin="0,0,6,0"
+                               VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#xE72E;" />
+                                <Setter Property="Foreground" Value="{StaticResource StatusWarnBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOwner}" Value="True">
+                                        <Setter Property="Text" Value="&#xE73E;" />
+                                        <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="Chế độ Nhân viên (Chỉ đọc)" />
+                                <Setter Property="Foreground" Value="{StaticResource StatusWarnBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOwner}" Value="True">
+                                        <Setter Property="Text" Value="Chế độ Chủ quán (Toàn quyền CRUD)" />
+                                        <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <!-- Tiêu đề & mô tả -->
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Quản Lý Thực Đơn"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Danh mục món, giá bán, giá vốn, trạng thái phục vụ và xóa mềm bảo toàn hóa đơn"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ================================================================ -->
+        <!-- ROW 1: BỐ CỤC 2 CỘT (6.5* DANH SÁCH | 16px | 3.5* INLINE PANEL)  -->
+        <!-- ================================================================ -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="6.5*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="3.5*" MinWidth="320" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================================================ -->
+            <!-- CỘT TRÁI: BỘ LỌC TÌM KIẾM & BẢNG DANH SÁCH SẢN PHẨM         -->
+            <!-- ============================================================ -->
+            <Border Grid.Column="0"
+                    Style="{StaticResource FlatCardBorderStyle}"
+                    Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Thanh tìm kiếm & lọc danh mục -->
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Ô tìm kiếm theo từ khóa -->
+                        <Grid Grid.Column="0">
+                            <TextBox Height="38"
+                                     Style="{StaticResource FlatTextBoxStyle}"
+                                     Padding="34,0,12,0"
+                                     Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Tìm kiếm theo tên món hoặc danh mục..." />
+                            <TextBlock Text="&#xE721;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Margin="12,0,0,0"
+                                       IsHitTestVisible="False" />
+                        </Grid>
+
+                        <!-- Bộ lọc danh mục -->
+                        <ComboBox Grid.Column="2"
+                                  Style="{StaticResource FlatComboBoxStyle}"
+                                  ItemsSource="{Binding Categories}"
+                                  SelectedItem="{Binding SelectedCategoryFilter, Mode=TwoWay}"
+                                  DisplayMemberPath="CategoryName"
+                                  ToolTip="Lọc theo danh mục" />
+
+                        <!-- Nút làm mới danh sách -->
+                        <Button Grid.Column="4"
+                                Height="38"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding RefreshCommand}"
+                                Padding="12,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="&#xE72C;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="13"
+                                           Margin="0,0,6,0"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Text="Làm mới" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <!-- DataGrid danh sách sản phẩm -->
+                    <Border Grid.Row="1"
+                            BorderBrush="{StaticResource BorderBrushDefault}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            ClipToBounds="True">
+                        <DataGrid ItemsSource="{Binding Products}"
+                                  SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
+                                  Style="{StaticResource FlatDataGridStyle}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Mã"
+                                                    Binding="{Binding ProductId}"
+                                                    HeaderStyle="{StaticResource CenterColumnHeaderStyle}"
+                                                    ElementStyle="{StaticResource CenterCellTextStyle}"
+                                                    Width="60" />
+
+                                <DataGridTextColumn Header="Tên Món"
+                                                    Binding="{Binding ProductName}"
+                                                    Width="2*" />
+
+                                <DataGridTextColumn Header="Danh Mục"
+                                                    Binding="{Binding CategoryName}"
+                                                    Width="1.3*" />
+
+                                <DataGridTextColumn Header="Giá Bán"
+                                                    Binding="{Binding Price, StringFormat={}{0:N0}đ}"
+                                                    HeaderStyle="{StaticResource RightColumnHeaderStyle}"
+                                                    ElementStyle="{StaticResource RightCurrencyCellTextStyle}"
+                                                    Width="1.1*" />
+
+                                <DataGridTextColumn Header="Giá Vốn"
+                                                    Binding="{Binding CostPrice, StringFormat={}{0:N0}đ}"
+                                                    HeaderStyle="{StaticResource RightColumnHeaderStyle}"
+                                                    ElementStyle="{StaticResource RightCellTextStyle}"
+                                                    Width="1.1*" />
+
+                                <DataGridTemplateColumn Header="Trạng Thái" Width="1.6*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="6"
+                                                    Padding="8,4"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                                <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock FontSize="12" FontWeight="SemiBold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="Đang bán (Available)" />
+                                                            <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                                    <Setter Property="Text" Value="Tạm hết (Out of Stock)" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+
+                    <!-- Footer tóm tắt danh sách -->
+                    <Border Grid.Row="2"
+                            Background="{StaticResource SurfaceAltBrush}"
+                            BorderBrush="{StaticResource BorderBrushDefault}"
+                            BorderThickness="0,1,0,0"
+                            Margin="-16,12,-16,-16"
+                            Padding="16,10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right"
+                                       Text="Xóa món áp dụng Soft Delete (IsDeleted = 1) để không làm hỏng hóa đơn cũ"
+                                       FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Tổng số món: "
+                                           FontSize="13"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                <TextBlock Text="{Binding Products.Count, FallbackValue='0'}"
+                                           FontSize="13"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource PrimaryBrush}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ============================================================ -->
+            <!-- CỘT PHẢI: INLINE PANEL THÊM / SỬA / XÓA MỀM SẢN PHẨM         -->
+            <!-- (Tự động khóa IsEnabled theo IsOwner khi đăng nhập Staff)    -->
+            <!-- ============================================================ -->
+            <Border Grid.Column="2"
+                    Style="{StaticResource FlatCardBorderStyle}"
+                    Padding="16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <!-- Tiêu đề Inline Panel -->
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="&#xE8FD;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="16"
+                                       Foreground="{StaticResource PrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <TextBlock Text="THÔNG TIN SẢN PHẨM"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource PrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Thông báo chỉ đọc khi là Staff (IsOwner = False) -->
+                        <Border Background="{StaticResource StatusWarnBgBrush}"
+                                BorderBrush="{StaticResource BorderBrushDefault}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="12,8"
+                                Margin="0,0,0,12">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOwner}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE72E;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14"
+                                           Foreground="{StaticResource StatusWarnBrush}"
+                                           VerticalAlignment="Top"
+                                           Margin="0,2,8,0" />
+                                <TextBlock Text="Tài khoản Nhân viên chỉ có quyền xem thực đơn. Chỉ Chủ quán mới được thêm, sửa hoặc xóa mềm món."
+                                           FontSize="12"
+                                           Foreground="{StaticResource StatusWarnBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Form nhập liệu sản phẩm (Khóa hoàn toàn nếu IsOwner = False) -->
+                        <StackPanel IsEnabled="{Binding IsOwner, FallbackValue=False}">
+                            <!-- Tên sản phẩm -->
+                            <TextBlock Text="Tên sản phẩm (*)"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       Margin="0,0,0,4" />
+                            <TextBox Height="38"
+                                     Style="{StaticResource FlatTextBoxStyle}"
+                                     Text="{Binding ProductName, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,0,12" />
+
+                            <!-- Danh mục -->
+                            <TextBlock Text="Danh mục (*)"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       Margin="0,0,0,4" />
+                            <ComboBox Style="{StaticResource FlatComboBoxStyle}"
+                                      ItemsSource="{Binding Categories}"
+                                      SelectedValuePath="CategoryId"
+                                      DisplayMemberPath="CategoryName"
+                                      SelectedValue="{Binding SelectedCategoryId, Mode=TwoWay}"
+                                      Margin="0,0,0,12" />
+
+                            <!-- Giá bán & Giá vốn -->
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Giá bán (đ) (*)"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Margin="0,0,0,4" />
+                                    <TextBox Height="38"
+                                             Style="{StaticResource FlatTextBoxStyle}"
+                                             Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Giá vốn (đ) (*)"
+                                               FontSize="13"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                               Margin="0,0,0,4" />
+                                    <TextBox Height="38"
+                                             Style="{StaticResource FlatTextBoxStyle}"
+                                             Text="{Binding CostPrice, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Trạng thái phục vụ -->
+                            <CheckBox Content="Đang mở bán (Available)"
+                                      IsChecked="{Binding IsAvailable, Mode=TwoWay}"
+                                      FontSize="14"
+                                      FontWeight="SemiBold"
+                                      Foreground="{StaticResource TextPrimaryBrush}"
+                                      Margin="0,0,0,12" />
+
+                            <!-- Thông báo lỗi / phản hồi thao tác -->
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource StatusErrBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,12">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding StatusMessage}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding StatusMessage}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <!-- Cụm nút hành động chính: Thêm món / Lưu món -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button Grid.Column="0"
+                                        Height="38"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding AddProductCommand}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE710;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="13"
+                                                   Margin="0,0,6,0"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="Thêm mới" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Grid.Column="2"
+                                        Height="38"
+                                        Style="{StaticResource LoginActionButtonStyle}"
+                                        Command="{Binding SaveProductCommand}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE74E;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="13"
+                                                   Margin="0,0,6,0"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="Lưu món" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <!-- Cụm nút hành động phụ: Đổi trạng thái / Xóa mềm -->
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button Grid.Column="0"
+                                        Height="38"
+                                        Content="Đổi trạng thái"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding ToggleAvailableCommand}" />
+
+                                <Button Grid.Column="2"
+                                        Height="38"
+                                        Style="{StaticResource DangerButtonStyle}"
+                                        Command="{Binding DeleteProductCommand}">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE74D;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="13"
+                                                   Margin="0,0,6,0"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="Xóa mềm" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <!-- Đường kẻ phân cách -->
+                            <Border Height="1"
+                                    Background="{StaticResource BorderBrushDefault}"
+                                    Margin="0,0,0,12" />
+
+                            <!-- Thêm nhanh danh mục (Inline) -->
+                            <TextBlock Text="THÊM NHANH DANH MỤC"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,0,0,8" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBox Grid.Column="0"
+                                         Height="38"
+                                         Style="{StaticResource FlatTextBoxStyle}"
+                                         Text="{Binding NewCategoryName, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Nhập tên danh mục mới..." />
+
+                                <Button Grid.Column="2"
+                                        Height="38"
+                                        Padding="12,0"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding AddCategoryCommand}"
+                                        ToolTip="Thêm danh mục mới">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE710;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="13"
+                                                   Margin="0,0,4,0"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="Thêm" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

@@ -3,12 +3,750 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DesignHeight="700" d:DesignWidth="1060"
              Background="{StaticResource AppBackgroundBrush}"
              FontFamily="Be Vietnam Pro, Segoe UI">
 
-    <Grid>
+    <UserControl.Resources>
+        <!-- Style ComboBox phẳng đồng bộ FlatTextBoxStyle -->
+        <Style x:Key="SalesFlatComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Height" Value="38" />
+            <Setter Property="FontFamily" Value="Be Vietnam Pro, Segoe UI" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Background" Value="{StaticResource SurfaceCardBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDefault}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
 
+        <!-- Style nút tăng/giảm số lượng nhỏ gọn trong OrderPanel -->
+        <Style x:Key="QtyStepperButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDefault}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="Be Vietnam Pro, Segoe UI" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{StaticResource TintBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <!-- Row 0: Tiêu đề màn hình & chú thích trạng thái bàn -->
+            <RowDefinition Height="Auto" />
+            <!-- Row 1: Bố cục POS 3 cột (TablePanel | MenuPanel | OrderPanel) -->
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ================================================================ -->
+        <!-- ROW 0: HEADER MÀN HÌNH POS & CHÚ THÍCH TRẠNG THÁI BÀN            -->
+        <!-- ================================================================ -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+            <!-- Chú thích màu + chữ phân biệt trạng thái bàn (Quy tắc 5 DESIGN.md) -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Background="{StaticResource TableAvailableBrush}"
+                        CornerRadius="6"
+                        Padding="10,5"
+                        Margin="0,0,8,0">
+                    <TextBlock Text="Bàn trống (Available)"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextOnDarkBrush}" />
+                </Border>
+                <Border Background="{StaticResource TableOccupiedBrush}"
+                        CornerRadius="6"
+                        Padding="10,5">
+                    <TextBlock Text="Đang phục vụ (Occupied)"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextOnDarkBrush}" />
+                </Border>
+            </StackPanel>
+
+            <!-- Tiêu đề màn hình -->
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Bán Hàng Tại Quầy (POS)"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Chọn bàn → Gọi món lưu tức thời → Giảm giá → Thanh toán an toàn bằng SqlTransaction"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- ================================================================ -->
+        <!-- ROW 1: BỐ CỤC POS 3 CỘT CHUẨN DESIGN.md                          -->
+        <!-- Cột 1: TablePanel | Cột 2: MenuPanel | Cột 3: OrderPanel         -->
+        <!-- ================================================================ -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2.3*" MinWidth="220" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="4.2*" MinWidth="320" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="3.5*" MinWidth="300" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ============================================================ -->
+            <!-- CỘT 1: TABLE PANEL (DANH SÁCH BÀN AVAILABLE / OCCUPIED)      -->
+            <!-- ============================================================ -->
+            <Border Grid.Column="0"
+                    Style="{StaticResource FlatCardBorderStyle}"
+                    Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header cột bàn -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <Button DockPanel.Dock="Right"
+                                Command="{Binding RefreshTablesCommand}"
+                                ToolTip="Tải lại sơ đồ bàn"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Cursor="Hand"
+                                Padding="4">
+                            <TextBlock Text="&#xE72C;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </Button>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE80A;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="16"
+                                       Foreground="{StaticResource PrimaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <TextBlock Text="Sơ Đồ Bàn"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Lưới thẻ bàn 2 cột -->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Tables}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" VerticalAlignment="Top" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Margin="4"
+                                            Cursor="Hand"
+                                            BorderThickness="0"
+                                            Command="{Binding DataContext.SelectTableCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="TableCardBorder"
+                                                        CornerRadius="10"
+                                                        Padding="12"
+                                                        BorderThickness="2"
+                                                        BorderBrush="Transparent">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource TableAvailableBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Status}" Value="Occupied">
+                                                                    <Setter Property="Background" Value="{StaticResource TableOccupiedBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+
+                                                    <StackPanel HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding TableName}"
+                                                                   FontSize="14"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{StaticResource TextOnDarkBrush}"
+                                                                   HorizontalAlignment="Center"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock FontSize="11"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource TextOnDarkBrush}"
+                                                                   Opacity="0.92"
+                                                                   HorizontalAlignment="Center"
+                                                                   TextAlignment="Center"
+                                                                   TextWrapping="Wrap"
+                                                                   Margin="0,4,0,0">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="Bàn trống (Available)" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="Occupied">
+                                                                            <Setter Property="Text" Value="Đang phục vụ (Occupied)" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="TableCardBorder" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- ============================================================ -->
+            <!-- CỘT 2: MENU PANEL (TÌM KIẾM, LỌC DANH MỤC & CHỌN MÓN)        -->
+            <!-- ============================================================ -->
+            <Border Grid.Column="2"
+                    Style="{StaticResource FlatCardBorderStyle}"
+                    Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header cột thực đơn -->
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                        <TextBlock Text="&#xE8FD;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="16"
+                                   Foreground="{StaticResource PrimaryBrush}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                        <TextBlock Text="Thực Đơn Gọi Món"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- Thanh tìm kiếm món & lọc theo danh mục -->
+                    <Grid Grid.Row="1" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="156" />
+                        </Grid.ColumnDefinitions>
+
+                        <Grid Grid.Column="0">
+                            <TextBox Height="38"
+                                     Style="{StaticResource FlatTextBoxStyle}"
+                                     Padding="34,0,12,0"
+                                     Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Tìm kiếm tên món..." />
+                            <TextBlock Text="&#xE721;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Left"
+                                       Margin="12,0,0,0"
+                                       IsHitTestVisible="False" />
+                        </Grid>
+
+                        <ComboBox Grid.Column="2"
+                                  Style="{StaticResource SalesFlatComboBoxStyle}"
+                                  ItemsSource="{Binding Categories}"
+                                  SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                                  DisplayMemberPath="CategoryName"
+                                  ToolTip="Lọc theo danh mục" />
+                    </Grid>
+
+                    <!-- Danh sách thẻ món ăn / đồ uống -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding FilteredProducts}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" VerticalAlignment="Top" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource SurfaceAltBrush}"
+                                            BorderBrush="{StaticResource BorderBrushDefault}"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="12"
+                                            Margin="4">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="*" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+
+                                            <!-- Dòng 0: Nhãn danh mục & trạng thái món -->
+                                            <DockPanel Grid.Row="0">
+                                                <Border DockPanel.Dock="Right"
+                                                        CornerRadius="6"
+                                                        Padding="6,2"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                                    <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock FontSize="11" FontWeight="SemiBold">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="Đang bán" />
+                                                                <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                                        <Setter Property="Text" Value="Tạm hết" />
+                                                                        <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+
+                                                <Border Background="{StaticResource TintBrush}"
+                                                        CornerRadius="6"
+                                                        Padding="6,2"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding CategoryName}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{StaticResource PrimaryBrush}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </Border>
+                                            </DockPanel>
+
+                                            <!-- Dòng 1: Tên món -->
+                                            <TextBlock Grid.Row="1"
+                                                       Text="{Binding ProductName}"
+                                                       FontSize="14"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="0,8,0,10" />
+
+                                            <!-- Dòng 2: Giá bán (VNĐ) & Nút Thêm vào đơn -->
+                                            <DockPanel Grid.Row="2">
+                                                <Button DockPanel.Dock="Right"
+                                                        Height="32"
+                                                        Padding="10,4"
+                                                        Style="{StaticResource PrimaryButtonStyle}"
+                                                        IsEnabled="{Binding IsAvailable}"
+                                                        Command="{Binding DataContext.AddProductCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="&#xE710;"
+                                                                   FontFamily="Segoe MDL2 Assets"
+                                                                   FontSize="11"
+                                                                   Margin="0,0,4,0"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Text="Thêm"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <TextBlock Text="{Binding Price, StringFormat={}{0:N0}đ}"
+                                                           FontSize="15"
+                                                           FontWeight="Bold"
+                                                           Foreground="{StaticResource PrimaryBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- ============================================================ -->
+            <!-- CỘT 3: ORDER PANEL (CHI TIẾT ĐƠN, GIẢM GIÁ, HỦY, THANH TOÁN) -->
+            <!-- ============================================================ -->
+            <Border Grid.Column="4"
+                    Style="{StaticResource FlatCardBorderStyle}"
+                    Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <!-- Row 0: Thông tin bàn & mã hóa đơn -->
+                        <RowDefinition Height="Auto" />
+                        <!-- Row 1: Danh sách món đã gọi -->
+                        <RowDefinition Height="*" />
+                        <!-- Row 2: Giảm giá, tổng tiền & nút hành động -->
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- ROW 0: HEADER BÀN ĐANG CHỌN & MÃ ĐƠN -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <!-- Badge trạng thái bàn đang chọn -->
+                        <Border DockPanel.Dock="Right"
+                                CornerRadius="6"
+                                Padding="8,4"
+                                VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource TintBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedTable.Status}" Value="Available">
+                                            <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding SelectedTable.Status}" Value="Occupied">
+                                            <Setter Property="Background" Value="{StaticResource TableOccupiedBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock FontSize="11" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Chưa chọn bàn" />
+                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedTable.Status}" Value="Available">
+                                                <Setter Property="Text" Value="Bàn trống" />
+                                                <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding SelectedTable.Status}" Value="Occupied">
+                                                <Setter Property="Text" Value="Đang phục vụ" />
+                                                <Setter Property="Foreground" Value="{StaticResource TextOnDarkBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+
+                        <!-- Tên bàn & mã hóa đơn -->
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7BF;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16"
+                                           Foreground="{StaticResource PrimaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding SelectedTable.TableName, TargetNullValue='Chưa chọn bàn', FallbackValue='Chưa chọn bàn'}"
+                                           FontSize="16"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding CurrentOrder.OrderCode, StringFormat='Mã đơn: #{0}', TargetNullValue='Chưa có đơn hàng đang mở', FallbackValue='Chọn bàn bên trái để bắt đầu gọi món'}"
+                                       FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- ROW 1: DANH SÁCH CHI TIẾT MÓN TRONG ĐƠN -->
+                    <Border Grid.Row="1"
+                            Background="{StaticResource SurfaceAltBrush}"
+                            BorderBrush="{StaticResource BorderBrushDefault}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="8">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding CurrentOrderDetails}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource SurfaceCardBrush}"
+                                                BorderBrush="{StaticResource BorderBrushDefault}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="10,8"
+                                                Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <!-- Dòng trên: Tên món & nút xóa món -->
+                                                <Grid Grid.Row="0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding ProductName}"
+                                                               FontSize="14"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{StaticResource TextPrimaryBrush}"
+                                                               TextWrapping="Wrap"
+                                                               VerticalAlignment="Center"
+                                                               Margin="0,0,8,0" />
+
+                                                    <Button Grid.Column="1"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Cursor="Hand"
+                                                            Padding="4"
+                                                            ToolTip="Xóa món khỏi đơn"
+                                                            Command="{Binding DataContext.RemoveItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <TextBlock Text="&#xE74D;"
+                                                                   FontFamily="Segoe MDL2 Assets"
+                                                                   FontSize="14"
+                                                                   Foreground="{StaticResource StatusErrBrush}" />
+                                                    </Button>
+                                                </Grid>
+
+                                                <!-- Dòng dưới: Đơn giá | Nút - SL + | Thành tiền -->
+                                                <Grid Grid.Row="1" Margin="0,8,0,0">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding UnitPrice, StringFormat={}{0:N0}đ}"
+                                                               FontSize="12"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               VerticalAlignment="Center" />
+
+                                                    <StackPanel Grid.Column="1"
+                                                                Orientation="Horizontal"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center">
+                                                        <Button Content="-"
+                                                                Style="{StaticResource QtyStepperButtonStyle}"
+                                                                Command="{Binding DataContext.DecreaseQtyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}" />
+
+                                                        <TextBlock Text="{Binding Quantity}"
+                                                                   FontSize="14"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                                   MinWidth="30"
+                                                                   TextAlignment="Center"
+                                                                   VerticalAlignment="Center" />
+
+                                                        <Button Content="+"
+                                                                Style="{StaticResource QtyStepperButtonStyle}"
+                                                                Command="{Binding DataContext.IncreaseQtyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}" />
+                                                    </StackPanel>
+
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding LineTotal, StringFormat={}{0:N0}đ}"
+                                                               FontSize="14"
+                                                               FontWeight="Bold"
+                                                               Foreground="{StaticResource PrimaryBrush}"
+                                                               HorizontalAlignment="Right"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- ROW 2: GIẢM GIÁ, TỔNG TIỀN (KHÔNG THUẾ - D5) & NÚT THANH TOÁN -->
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                        <!-- Ô nhập giảm giá (VNĐ) -->
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="0"
+                                       Text="Giảm giá (đ):"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+
+                            <TextBox Grid.Column="1"
+                                     Height="36"
+                                     Style="{StaticResource FlatTextBoxStyle}"
+                                     Text="{Binding DiscountInput, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Nhập số tiền giảm giá (VNĐ, từ 0 đến Tạm tính)" />
+
+                            <Button Grid.Column="3"
+                                    Height="36"
+                                    Padding="12,0"
+                                    Content="Áp dụng"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding ApplyDiscountCommand}" />
+                        </Grid>
+
+                        <!-- Đường kẻ phân cách -->
+                        <Border Height="1"
+                                Background="{StaticResource BorderBrushDefault}"
+                                Margin="0,0,0,12" />
+
+                        <!-- Bảng tổng kết tiền theo quy ước D5: TotalAmount = SubTotal - DiscountAmount -->
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="Tạm tính:"
+                                       FontSize="14"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding CurrentOrder.SubTotal, StringFormat={}{0:N0}đ, TargetNullValue='0đ', FallbackValue='0đ'}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="Giảm giá:"
+                                       FontSize="14"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding CurrentOrder.DiscountAmount, StringFormat='-{0:N0}đ', TargetNullValue='-0đ', FallbackValue='-0đ'}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource StatusErrBrush}" />
+                        </Grid>
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Text="Tổng thanh toán:"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding CurrentOrder.TotalAmount, StringFormat={}{0:N0}đ, TargetNullValue='0đ', FallbackValue='0đ'}"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource PrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+
+                        <!-- Thông báo lỗi / thao tác nếu có -->
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource StatusErrBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,8">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding StatusMessage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding StatusMessage}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
+                        <!-- Cụm nút Hủy đơn & Thanh toán -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="1.6*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    Height="40"
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    Command="{Binding CancelOrderCommand}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE711;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="12"
+                                               Margin="0,0,6,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="Hủy đơn" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="2"
+                                    Height="40"
+                                    Style="{StaticResource LoginActionButtonStyle}"
+                                    Command="{Binding OpenPaymentCommand}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE8C7;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="15"
+                                               Margin="0,0,8,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="Thanh toán"
+                                               FontSize="14"
+                                               FontWeight="Bold"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>
