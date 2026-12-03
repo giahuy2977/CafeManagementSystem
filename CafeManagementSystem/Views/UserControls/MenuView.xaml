@@ -112,7 +112,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="6.5*" />
                 <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="3.5*" MinWidth="320" />
+                <ColumnDefinition Width="3.5*" MinWidth="290" />
             </Grid.ColumnDefinitions>
 
             <!-- ============================================================ -->
@@ -260,6 +260,7 @@
                             Background="{StaticResource SurfaceAltBrush}"
                             BorderBrush="{StaticResource BorderBrushDefault}"
                             BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,9,9"
                             Margin="-16,12,-16,-16"
                             Padding="16,10">
                         <DockPanel>
@@ -267,6 +268,8 @@
                                        Text="Xóa món áp dụng Soft Delete (IsDeleted = 1) để không làm hỏng hóa đơn cũ"
                                        FontSize="12"
                                        Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="12,0,0,0"
                                        VerticalAlignment="Center" />
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="Tổng số món: "
