@@ -53,8 +53,12 @@ namespace CafeManagementSystem.Services
                 throw new InvalidOperationException("Tài khoản đã bị khóa. Vui lòng liên hệ chủ quán.");
 
             if (!string.Equals(account.Role?.Trim(), selectedRole?.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                // Nêu tên vai trò người dùng ĐANG CHỌN (không phải vai trò thật của tài khoản)
+                bool pickedOwner = string.Equals(selectedRole?.Trim(), Account.RoleOwner, StringComparison.OrdinalIgnoreCase);
                 throw new InvalidOperationException(
-                    $"Tài khoản này không thuộc vai trò {(account.IsOwner ? "Chủ quán" : "Nhân viên")}. Hãy chọn đúng vai trò.");
+                    $"Tài khoản này không thuộc vai trò {(pickedOwner ? "Chủ quán" : "Nhân viên")}. Hãy chọn đúng vai trò.");
+            }
 
             UserSession.StartSession(account);
             return account;
