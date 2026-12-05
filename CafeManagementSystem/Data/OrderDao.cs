@@ -68,6 +68,25 @@ namespace CafeManagementSystem.Data
         }
 
         /// <summary>
+        /// Lấy mã tài khoản nhân viên mặc định đang hoạt động (fallback khi chạy thử POS chưa qua LoginWindow).
+        /// </summary>
+        public int? GetDefaultStaffAccountId()
+        {
+            const string sql = @"
+                SELECT TOP 1 AccountId
+                FROM Account
+                WHERE IsActive = 1
+                ORDER BY CASE WHEN Username = N'staff' THEN 0 WHEN Role = N'Staff' THEN 1 ELSE 2 END, AccountId ASC;";
+
+            using var conn = DatabaseConnection.GetConnection();
+            using var cmd = new SqlCommand(sql, conn);
+
+            conn.Open();
+            object? result = cmd.ExecuteScalar();
+            return result != null && result != DBNull.Value ? Convert.ToInt32(result) : null;
+        }
+
+        /// <summary>
         /// Tra cứu lịch sử hóa đơn có lọc động (JOIN CoffeeTable &amp; Account), dùng chung cho InvoiceView.
         /// </summary>
         public List<Order> SearchOrders(
@@ -353,6 +372,122 @@ namespace CafeManagementSystem.Data
                     trans);
 
                 if (!tableUpdated)
+                {
+                    SafeRollback(trans);
+                    return false;
+                }
+
+                trans.Commit();
+                return true;
+            }
+            catch
+            {
+                SafeRollback(trans);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Thêm mới hoặc cộng dồn số lượng món vào đơn Pending đang mở và tự tính lại SubTotal / TotalAmount trong cùng SqlTransaction.
+        /// </summary>
+        public bool AddOrIncrementItemTransaction(int orderId, OrderDetail item)
+        {
+            ArgumentNullException.ThrowIfNull(item);
+
+            using var conn = DatabaseConnection.GetConnection();
+            conn.Open();
+            using var trans = conn.BeginTransaction();
+
+            try
+            {
+                OrderDetail? existingDetail = _orderDetailDao.GetByOrderAndProduct(orderId, item.ProductId, conn, trans);
+                if (existingDetail != null)
+                {
+                    int updatedQty = existingDetail.Quantity + item.Quantity;
+                    if (!_orderDetailDao.UpdateQuantity(existingDetail.OrderDetailId, updatedQty, conn, trans))
+                    {
+                        SafeRollback(trans);
+                        return false;
+                    }
+                }
+                else
+                {
+                    item.OrderId = orderId;
+                    if (_orderDetailDao.Insert(item, conn, trans) <= 0)
+                    {
+                        SafeRollback(trans);
+                        return false;
+                    }
+                }
+
+                bool totalsUpdated = RecalculateOrderTotals(orderId, conn, trans);
+                if (!totalsUpdated)
+                {
+                    SafeRollback(trans);
+                    return false;
+                }
+
+                trans.Commit();
+                return true;
+            }
+            catch
+            {
+                SafeRollback(trans);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Cập nhật số lượng một dòng món và tự tính lại tổng tiền đơn Pending trong cùng SqlTransaction.
+        /// </summary>
+        public bool UpdateItemQuantityTransaction(int orderId, int orderDetailId, int newQuantity)
+        {
+            using var conn = DatabaseConnection.GetConnection();
+            conn.Open();
+            using var trans = conn.BeginTransaction();
+
+            try
+            {
+                if (!_orderDetailDao.UpdateQuantity(orderDetailId, newQuantity, conn, trans))
+                {
+                    SafeRollback(trans);
+                    return false;
+                }
+
+                if (!RecalculateOrderTotals(orderId, conn, trans))
+                {
+                    SafeRollback(trans);
+                    return false;
+                }
+
+                trans.Commit();
+                return true;
+            }
+            catch
+            {
+                SafeRollback(trans);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Xóa một dòng món khỏi đơn Pending và tự tính lại tổng tiền trong cùng SqlTransaction.
+        /// </summary>
+        public bool RemoveItemTransaction(int orderId, int orderDetailId)
+        {
+            using var conn = DatabaseConnection.GetConnection();
+            conn.Open();
+            using var trans = conn.BeginTransaction();
+
+            try
+            {
+                if (!_orderDetailDao.Delete(orderDetailId, conn, trans))
+                {
+                    SafeRollback(trans);
+                    return false;
+                }
+
+                if (!RecalculateOrderTotals(orderId, conn, trans))
                 {
                     SafeRollback(trans);
                     return false;

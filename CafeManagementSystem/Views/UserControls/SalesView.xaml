@@ -312,7 +312,7 @@
 
                         <ComboBox Grid.Column="2"
                                   Style="{StaticResource SalesFlatComboBoxStyle}"
-                                  ItemsSource="{Binding Categories}"
+                                  ItemsSource="{Binding FilterCategories}"
                                   SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
                                   DisplayMemberPath="CategoryName"
                                   ToolTip="Lọc theo danh mục" />
@@ -708,13 +708,16 @@
                         <TextBlock Text="{Binding StatusMessage}"
                                    FontSize="12"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource StatusErrBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,8">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Visible" />
+                                    <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsErrorMessage}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding StatusMessage}" Value="{x:Null}">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
