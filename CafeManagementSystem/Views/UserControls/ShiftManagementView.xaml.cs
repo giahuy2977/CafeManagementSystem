@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using CafeManagementSystem.ViewModels;
 
 namespace CafeManagementSystem.Views.UserControls
 {
@@ -12,11 +8,17 @@ namespace CafeManagementSystem.Views.UserControls
     /// </summary>
     public partial class ShiftManagementView : UserControl
     {
-        
         public ShiftManagementView()
         {
             InitializeComponent();
-        }
 
+            Loaded += (_, _) =>
+            {
+                if (DataContext is ShiftManagementViewModel vm)
+                {
+                    vm.LoadData();
+                }
+            };
+        }
     }
 }

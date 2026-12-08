@@ -12,6 +12,7 @@ namespace CafeManagementSystem.Data
         private static DatabaseConnection? _instance;
         private static readonly object _lock = new();
 
+        // double-checked locking
         public static DatabaseConnection Instance
         {
             get

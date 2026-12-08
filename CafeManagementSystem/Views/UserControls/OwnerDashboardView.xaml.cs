@@ -1,7 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Windows;
 using System.Windows.Controls;
+using CafeManagementSystem.ViewModels;
 
 namespace CafeManagementSystem.Views.UserControls
 {
@@ -13,7 +11,14 @@ namespace CafeManagementSystem.Views.UserControls
         public OwnerDashboardView()
         {
             InitializeComponent();
+
+            Loaded += (_, _) =>
+            {
+                if (DataContext is OwnerDashboardViewModel vm)
+                {
+                    vm.LoadData();
+                }
+            };
         }
-        
     }
 }
