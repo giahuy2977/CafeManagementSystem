@@ -46,8 +46,8 @@
                            VerticalAlignment="Center"
                            Margin="15, 0, 0, 0"></TextBlock>
 
-                <!-- Mã hóa đơn sau này có thể định nghĩa lại -->
-                <TextBlock Text=" - #HD0012"
+                <!-- Mã hóa đơn -->
+                <TextBlock Text="{Binding OrderCode, StringFormat=' - #{0}', FallbackValue=' - #HD0012'}"
                            Foreground="{StaticResource TextOnDarkBrush}"
                            FontSize="18"
                            FontWeight="Bold"
