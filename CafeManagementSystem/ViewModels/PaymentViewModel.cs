@@ -225,16 +225,7 @@ namespace CafeManagementSystem.ViewModels
 
         private static bool TryParseMoney(string? raw, out decimal value)
         {
-            value = 0m;
-            if (string.IsNullOrWhiteSpace(raw)) return false;
-
-            string cleaned = raw.Trim()
-                .Replace(".", string.Empty)
-                .Replace(",", string.Empty)
-                .Replace("đ", string.Empty, StringComparison.OrdinalIgnoreCase)
-                .Replace(" ", string.Empty);
-
-            return decimal.TryParse(cleaned, NumberStyles.Number, CultureInfo.InvariantCulture, out value) && value >= 0;
+            return MoneyHelper.TryParseMoney(raw, out value, allowEmptyAsZero: false);
         }
 
         private void SetStatusMessage(string message, bool isError)

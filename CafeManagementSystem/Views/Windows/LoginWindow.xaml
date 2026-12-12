@@ -232,11 +232,17 @@
                            HorizontalAlignment="Center"
                            Margin="0,0,0,10"/>
 
-                <!-- Role chọn khi đăng ký -->
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
-                    <RadioButton x:Name="RbRegStaff" Content="Nhân viên" IsChecked="{Binding IsRegStaffRole}" GroupName="RegRole" Margin="0,0,20,0" FontWeight="SemiBold"/>
-                    <RadioButton x:Name="RbRegOwner" Content="Chủ quán" IsChecked="{Binding IsRegOwnerRole}" GroupName="RegRole" FontWeight="SemiBold"/>
-                </StackPanel>
+                <!-- Ghi chú vai trò mặc định khi tự đăng ký -->
+                <Border Background="{StaticResource TintBrush}"
+                        CornerRadius="6"
+                        Padding="10,6"
+                        Margin="0,0,0,12">
+                    <TextBlock Text="Tài khoản tự đăng ký có vai trò Nhân viên (Staff). Tài khoản Chủ quán do Quản trị cấp."
+                               FontSize="12"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"/>
+                </Border>
 
                 <!-- Họ và tên -->
                 <TextBlock Text="Họ và tên" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>

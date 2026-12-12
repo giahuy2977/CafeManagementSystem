@@ -1,4 +1,7 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using System;
+using System.Collections.Generic;
+using System.Data;
+using Microsoft.Data.SqlClient;
 using CafeManagementSystem.Models;
 
 namespace CafeManagementSystem.Data
@@ -69,8 +72,8 @@ namespace CafeManagementSystem.Data
 
             using var conn = DatabaseConnection.GetConnection();
             using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@Email", email);
-            cmd.Parameters.AddWithValue("@ExcludeId", (object?)excludeAccountId ?? DBNull.Value);
+            cmd.Parameters.Add("@Email", SqlDbType.NVarChar, 100).Value = email;
+            cmd.Parameters.Add("@ExcludeId", SqlDbType.Int).Value = (object?)excludeAccountId ?? DBNull.Value;
 
             conn.Open();
             return Convert.ToInt32(cmd.ExecuteScalar()) > 0;

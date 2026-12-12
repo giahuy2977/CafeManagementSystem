@@ -1,4 +1,6 @@
-﻿using System.Text.RegularExpressions;
+﻿using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using CafeManagementSystem.Data;
 using CafeManagementSystem.Helpers;
 using CafeManagementSystem.Models;
@@ -15,8 +17,8 @@ namespace CafeManagementSystem.Services
     {
         private const int MinPasswordLength = 6;
 
-        // Đặt false nếu muốn chặn người lạ tự đăng ký quyền Owner trên màn hình đăng ký.
-        private const bool AllowOwnerSelfRegistration = true;
+        // Chặn tự đăng ký quyền Owner từ màn hình Login (chỉ cho phép nếu DB chưa có Chủ quán hoạt động nào).
+        private const bool AllowOwnerSelfRegistration = false;
 
         private static readonly Regex EmailRegex =
             new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled);
@@ -83,7 +85,14 @@ namespace CafeManagementSystem.Services
 
             string normalizedRole = NormalizeRole(role);
             if (normalizedRole == Account.RoleOwner && !AllowOwnerSelfRegistration)
-                throw new InvalidOperationException("Không thể tự đăng ký tài khoản Chủ quán.");
+            {
+                bool hasActiveOwner = _accountDao.GetAllStaff().Any(a => a.IsOwner && a.IsActive);
+                if (hasActiveOwner)
+                {
+                    throw new InvalidOperationException(
+                        "Không thể tự đăng ký tài khoản Chủ quán. Vui lòng liên hệ Chủ quán hiện tại để được cấp tài khoản.");
+                }
+            }
 
             if (_accountDao.EmailExists(normalizedEmail))
                 throw new InvalidOperationException("Email này đã được đăng ký.");

@@ -7,7 +7,7 @@ using CafeManagementSystem.Models;
 namespace CafeManagementSystem.Services
 {
     /// <summary>
-    /// Service xử lý nghiệp vụ Chấm công (Check-in / Check-out, tính giờ làm & lịch sử).
+    /// Service xử lý nghiệp vụ Chấm công (Check-in / Check-out, tính giờ làm &amp; lịch sử).
     /// Thuộc trách nhiệm của Gia Huy (Bước 4: 01–03/12)
     /// </summary>
     public class AttendanceService
@@ -28,12 +28,7 @@ namespace CafeManagementSystem.Services
 
         public int ResolveCurrentStaffAccountId()
         {
-            if (UserSession.CurrentAccount != null && UserSession.CurrentAccount.AccountId > 0)
-            {
-                return UserSession.CurrentAccount.AccountId;
-            }
-
-            return _attendanceDao.GetDefaultStaffAccountId() ?? 0;
+            return UserSession.CurrentAccount?.AccountId ?? 0;
         }
 
         public WorkShift? GetTodayShift(int accountId)
@@ -51,11 +46,7 @@ namespace CafeManagementSystem.Services
         public decimal GetHourlyRate(int accountId)
         {
             if (accountId <= 0) return 0m;
-            if (UserSession.CurrentAccount != null && UserSession.CurrentAccount.AccountId == accountId)
-            {
-                return UserSession.CurrentAccount.HourlyRate;
-            }
-
+            // Luôn đọc trực tiếp từ SQL Server để phản ánh ngay khi Chủ quán cập nhật mức lương
             return _attendanceDao.GetHourlyRateByAccount(accountId);
         }
 
@@ -87,24 +78,18 @@ namespace CafeManagementSystem.Services
         {
             if (accountId <= 0)
             {
-                throw new InvalidOperationException("Không xác định được tài khoản nhân viên để chấm công.");
-            }
-
-            var existingOpen = _attendanceDao.GetOpenAttendance(accountId);
-            if (existingOpen != null)
-            {
-                throw new InvalidOperationException("Bạn đang trong ca làm việc, vui lòng Check-out trước khi Check-in lại.");
+                throw new InvalidOperationException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại để chấm công.");
             }
 
             var todayShift = _workShiftDao.GetTodayShiftByAccount(accountId);
-            return _attendanceDao.CheckIn(accountId, todayShift?.WorkShiftId, note);
+            return _attendanceDao.CheckInTransaction(accountId, todayShift?.WorkShiftId, note);
         }
 
         public decimal CheckOut(int accountId)
         {
             if (accountId <= 0)
             {
-                throw new InvalidOperationException("Không xác định được tài khoản nhân viên để tan ca.");
+                throw new InvalidOperationException("Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại để tan ca.");
             }
 
             var openAttendance = _attendanceDao.GetOpenAttendance(accountId);
@@ -113,11 +98,11 @@ namespace CafeManagementSystem.Services
                 throw new InvalidOperationException("Hiện không có ca làm việc đang mở để Check-out.");
             }
 
-            decimal workHours = Math.Max(0m, Math.Round((decimal)(DateTime.Now - openAttendance.CheckInTime).TotalHours, 2));
-            bool updated = _attendanceDao.CheckOut(openAttendance.AttendanceId, workHours);
-            if (!updated)
+            // Tính WorkHours theo đúng đồng hồ SQL Server (SYSDATETIME) để đồng bộ hoàn toàn với CheckInTime/CheckOutTime
+            decimal? serverWorkHours = _attendanceDao.CheckOutWithServerTime(openAttendance.AttendanceId);
+            if (!serverWorkHours.HasValue)
             {
-                throw new InvalidOperationException("Không thể cập nhật giờ Check-out. Vui lòng thử lại.");
+                throw new InvalidOperationException("Không thể cập nhật giờ Check-out. Ca có thể đã được chốt trước đó.");
             }
 
             if (openAttendance.WorkShiftId.HasValue)
@@ -125,7 +110,7 @@ namespace CafeManagementSystem.Services
                 _workShiftDao.UpdateStatus(openAttendance.WorkShiftId.Value, WorkShift.StatusCompleted);
             }
 
-            return workHours;
+            return serverWorkHours.Value;
         }
     }
 }

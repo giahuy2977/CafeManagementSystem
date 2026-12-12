@@ -35,13 +35,7 @@ namespace CafeManagementSystem.Services
 
         public int ResolveCurrentAccountId()
         {
-            if (UserSession.CurrentAccount != null && UserSession.CurrentAccount.AccountId > 0)
-            {
-                return UserSession.CurrentAccount.AccountId;
-            }
-
-            // Fallback khi chạy thử trực tiếp StaffMainWindow trước khi ghép LoginWindow
-            return _orderDao.GetDefaultStaffAccountId() ?? 0;
+            return UserSession.CurrentAccount?.AccountId ?? 0;
         }
 
         public Order? GetPendingOrderByTable(int tableId)

@@ -16,9 +16,9 @@ namespace CafeManagementSystem.Data
             const string salesSql = @"
                 SELECT
                     ISNULL(SUM(o.TotalAmount), 0) AS TotalRevenue,
-                    COUNT(DISTINCT o.OrderId) AS CompletedOrderCount,
-                    CASE WHEN COUNT(DISTINCT o.OrderId) > 0
-                         THEN ISNULL(SUM(o.TotalAmount), 0) / COUNT(DISTINCT o.OrderId)
+                    COUNT(o.OrderId) AS CompletedOrderCount,
+                    CASE WHEN COUNT(o.OrderId) > 0
+                         THEN ISNULL(SUM(o.TotalAmount), 0) / COUNT(o.OrderId)
                          ELSE 0 END AS AverageOrderValue,
                     ISNULL(SUM(o.TotalAmount), 0) - ISNULL((
                         SELECT SUM(od.Quantity * od.UnitCost)
@@ -134,7 +134,8 @@ namespace CafeManagementSystem.Data
                 FROM Attendance a
                 INNER JOIN Account acc ON a.AccountId = acc.AccountId
                 LEFT JOIN WorkShift ws ON a.WorkShiftId = ws.WorkShiftId
-                WHERE CAST(a.CheckInTime AS DATE) = CAST(GETDATE() AS DATE)
+                WHERE a.CheckInTime >= CAST(GETDATE() AS DATE)
+                  AND a.CheckInTime < DATEADD(DAY, 1, CAST(GETDATE() AS DATE))
                 ORDER BY CASE WHEN a.CheckOutTime IS NULL THEN 0 ELSE 1 END, a.CheckInTime DESC;";
 
             var list = new List<Attendance>();

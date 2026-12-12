@@ -1,5 +1,9 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Cỡ chữ cơ bản động (được cập nhật trực tiếp từ SettingsView) -->
+    <sys:Double x:Key="AppBaseFontSize">14</sys:Double>
 
     <!-- 1. Bảng màu chính (Kết hợp Staff Espresso & Admin Light Brown từ DESIGN.md) -->
     <SolidColorBrush x:Key="PrimaryBrush" Color="#4A2E1F" />
@@ -48,6 +52,7 @@
 
     <SolidColorBrush x:Key="StatusErrBrush" Color="#8F2C22" />
     <SolidColorBrush x:Key="StatusErrBgBrush" Color="#F3DAD5" />
+    <SolidColorBrush x:Key="StatusErrHoverBgBrush" Color="#E7C2BA" />
     <!-- Cancelled / Lỗi / Xóa -->
 
     <!-- 5. Màu đặc thù cho Thẻ Bàn trên SalesView -->

@@ -1,7 +1,8 @@
 using System;
+using System.Linq;
+using System.Windows;
 using System.Windows.Input;
 using CafeManagementSystem.Helpers;
-using CafeManagementSystem.Models;
 using CafeManagementSystem.Services;
 using CafeManagementSystem.Views;
 using CafeManagementSystem.Views.UserControls;
@@ -10,14 +11,15 @@ using UserSession = CafeManagementSystem.Helpers.UserSession;
 namespace CafeManagementSystem.ViewModels
 {
     /// <summary>
-    /// ViewModel chính điều khiển giao diện Cửa sổ Chủ quán (OwnerMainWindow)
-    /// Thuộc trách nhiệm của Gia Huy (Bước 1 - Lõi nền tảng & 2 MainWindow)
+    /// ViewModel chính điều khiển giao diện Cửa sổ Chủ quán (OwnerMainWindow).
+    /// Thuộc trách nhiệm của Gia Huy (Bước 1 - Lõi nền tảng &amp; 2 MainWindow)
     /// </summary>
-    public class OwnerMainViewModel : BaseViewModel
+    public class OwnerMainViewModel : BaseViewModel, IDisposable
     {
         private object? _currentView;
-        private string _selectedTab = "Dashboard";
+        private string _selectedTab = string.Empty;
         private string _displayName = "Chủ quán";
+        private bool _disposed;
 
         // Cache các View để lưu giữ trạng thái khi chuyển tab
         private OwnerDashboardView? _dashboardView;
@@ -56,42 +58,13 @@ namespace CafeManagementSystem.ViewModels
             set => SetProperty(ref _displayName, value);
         }
 
-        // Thuộc tính phục vụ TwoWay Binding với RadioButton trên Sidebar
-        public bool IsDashboardSelected
-        {
-            get => string.Equals(_selectedTab, "Dashboard", StringComparison.OrdinalIgnoreCase);
-            set { if (value) NavigateTo("Dashboard"); }
-        }
-
-        public bool IsMenuSelected
-        {
-            get => string.Equals(_selectedTab, "Menu", StringComparison.OrdinalIgnoreCase);
-            set { if (value) NavigateTo("Menu"); }
-        }
-
-        public bool IsInvoicesSelected
-        {
-            get => string.Equals(_selectedTab, "Invoices", StringComparison.OrdinalIgnoreCase);
-            set { if (value) NavigateTo("Invoices"); }
-        }
-
-        public bool IsStaffSelected
-        {
-            get => string.Equals(_selectedTab, "Staff", StringComparison.OrdinalIgnoreCase);
-            set { if (value) NavigateTo("Staff"); }
-        }
-
-        public bool IsShiftsSelected
-        {
-            get => string.Equals(_selectedTab, "Shifts", StringComparison.OrdinalIgnoreCase);
-            set { if (value) NavigateTo("Shifts"); }
-        }
-
-        public bool IsSettingsSelected
-        {
-            get => string.Equals(_selectedTab, "Settings", StringComparison.OrdinalIgnoreCase);
-            set { if (value) NavigateTo("Settings"); }
-        }
+        // Thuộc tính OneWay Binding cho trạng thái Active của RadioButton trên Sidebar
+        public bool IsDashboardSelected => string.Equals(_selectedTab, "Dashboard", StringComparison.OrdinalIgnoreCase);
+        public bool IsMenuSelected => string.Equals(_selectedTab, "Menu", StringComparison.OrdinalIgnoreCase);
+        public bool IsInvoicesSelected => string.Equals(_selectedTab, "Invoices", StringComparison.OrdinalIgnoreCase);
+        public bool IsStaffSelected => string.Equals(_selectedTab, "Staff", StringComparison.OrdinalIgnoreCase);
+        public bool IsShiftsSelected => string.Equals(_selectedTab, "Shifts", StringComparison.OrdinalIgnoreCase);
+        public bool IsSettingsSelected => string.Equals(_selectedTab, "Settings", StringComparison.OrdinalIgnoreCase);
 
         // Commands điều hướng
         public ICommand NavigateCommand { get; }
@@ -105,49 +78,12 @@ namespace CafeManagementSystem.ViewModels
 
         public OwnerMainViewModel()
         {
-            // Khi chạy thử trực tiếp OwnerMainWindow qua StartupUri (trước khi ghép LoginWindow),
-            // tự khởi tạo phiên Chủ quán mặc định để các Service kiểm tra UserSession.IsOwner hoạt động được.
-            if (!UserSession.IsLoggedIn)
-            {
-                UserSession.StartSession(new Account
-                {
-                    AccountId = 1,
-                    Username = "owner",
-                    Email = "owner@cafepos.vn",
-                    DisplayName = "Trần Chủ Quán",
-                    Role = Account.RoleOwner,
-                    IsActive = true
-                });
-            }
+            UpdateDisplayNameFromSession();
 
-            DisplayName = UserSession.IsLoggedIn && !string.IsNullOrWhiteSpace(UserSession.DisplayName) && UserSession.DisplayName != "Người dùng"
-                ? UserSession.DisplayName 
-                : "Trần Chủ Quán";
-
-            // Đăng ký lắng nghe sự kiện từ UserSession khi phiên làm việc thay đổi
-            UserSession.SessionChanged += () =>
-            {
-                DisplayName = UserSession.IsLoggedIn && !string.IsNullOrWhiteSpace(UserSession.DisplayName) && UserSession.DisplayName != "Người dùng"
-                    ? UserSession.DisplayName 
-                    : "Trần Chủ Quán";
-            };
-
-            // Đăng ký nhận yêu cầu chuyển tab từ NavigationService tập trung
-            NavigationService.Instance.TabNavigationRequested += tab =>
-            {
-                if (!string.IsNullOrWhiteSpace(tab))
-                {
-                    NavigateTo(tab);
-                }
-            };
-
-            NavigationService.Instance.CurrentViewChanged += view =>
-            {
-                if (view != null && !ReferenceEquals(_currentView, view))
-                {
-                    CurrentView = view;
-                }
-            };
+            // Dùng method có tên để hủy đăng ký sạch sẽ khi cửa sổ đóng (chống rò rỉ event)
+            UserSession.SessionChanged += OnSessionChanged;
+            NavigationService.Instance.TabNavigationRequested += OnTabNavigationRequested;
+            NavigationService.Instance.CurrentViewChanged += OnCurrentViewChanged;
 
             NavigateCommand = new RelayCommand(param =>
             {
@@ -163,9 +99,35 @@ namespace CafeManagementSystem.ViewModels
 
             LogoutCommand = new RelayCommand(ExecuteLogout);
 
-            // Khởi tạo tab mặc định (đặt _selectedTab rỗng trước để SetProperty kích hoạt thông báo đầy đủ)
-            _selectedTab = string.Empty;
             NavigateTo("Dashboard");
+        }
+
+        private void OnSessionChanged()
+        {
+            UpdateDisplayNameFromSession();
+        }
+
+        private void UpdateDisplayNameFromSession()
+        {
+            DisplayName = UserSession.IsLoggedIn && !string.IsNullOrWhiteSpace(UserSession.DisplayName)
+                ? UserSession.DisplayName
+                : "Chủ quán";
+        }
+
+        private void OnTabNavigationRequested(string tab)
+        {
+            if (!string.IsNullOrWhiteSpace(tab))
+            {
+                NavigateTo(tab);
+            }
+        }
+
+        private void OnCurrentViewChanged(object? view)
+        {
+            if (view != null && !ReferenceEquals(_currentView, view))
+            {
+                CurrentView = view;
+            }
         }
 
         public void NavigateTo(string tab)
@@ -199,7 +161,6 @@ namespace CafeManagementSystem.ViewModels
                     break;
             }
 
-            // Đồng bộ trạng thái vào NavigationService tập trung
             if (CurrentView != null)
             {
                 NavigationService.Instance.NavigateTo(CurrentView);
@@ -208,26 +169,59 @@ namespace CafeManagementSystem.ViewModels
 
         private void ExecuteLogout()
         {
-            var result = System.Windows.MessageBox.Show(
+            var result = MessageBox.Show(
                 "Bạn có chắc chắn muốn đăng xuất khỏi phân hệ Quản trị Chủ quán?",
                 "Xác nhận đăng xuất",
-                System.Windows.MessageBoxButton.YesNo,
-                System.Windows.MessageBoxImage.Question);
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
 
-            if (result == System.Windows.MessageBoxResult.Yes)
+            if (result != MessageBoxResult.Yes)
             {
-                UserSession.ClearSession();
-                var loginWindow = new LoginWindow();
-                loginWindow.Show();
+                return;
+            }
 
-                foreach (System.Windows.Window window in System.Windows.Application.Current.Windows)
+            Dispose();
+            UserSession.ClearSession();
+
+            var loginWindow = new LoginWindow();
+            if (Application.Current != null)
+            {
+                Application.Current.MainWindow = loginWindow;
+            }
+
+            loginWindow.Show();
+
+            foreach (Window window in Application.Current?.Windows.OfType<Window>().ToList() ?? Enumerable.Empty<Window>())
+            {
+                if (window is OwnerMainWindow)
                 {
-                    if (window is OwnerMainWindow)
-                    {
-                        window.Close();
-                        break;
-                    }
+                    window.Close();
                 }
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            UserSession.SessionChanged -= OnSessionChanged;
+            NavigationService.Instance.TabNavigationRequested -= OnTabNavigationRequested;
+            NavigationService.Instance.CurrentViewChanged -= OnCurrentViewChanged;
+
+            DisposeView(_dashboardView);
+            DisposeView(_menuView);
+            DisposeView(_invoiceView);
+            DisposeView(_staffView);
+            DisposeView(_shiftView);
+            DisposeView(_settingsView);
+        }
+
+        private static void DisposeView(FrameworkElement? view)
+        {
+            if (view?.DataContext is IDisposable disposable)
+            {
+                disposable.Dispose();
             }
         }
     }

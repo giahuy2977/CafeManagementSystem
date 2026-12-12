@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using Microsoft.Data.SqlClient;
 using CafeManagementSystem.Models;
 
@@ -49,9 +50,9 @@ namespace CafeManagementSystem.Data
             var list = new List<WorkShift>();
             using var conn = DatabaseConnection.GetConnection();
             using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@FromDate", fromDate.Date);
-            cmd.Parameters.AddWithValue("@ToDate", toDate.Date);
-            cmd.Parameters.AddWithValue("@AccountId", (object?)accountId ?? DBNull.Value);
+            cmd.Parameters.Add("@FromDate", SqlDbType.Date).Value = fromDate.Date;
+            cmd.Parameters.Add("@ToDate", SqlDbType.Date).Value = toDate.Date;
+            cmd.Parameters.Add("@AccountId", SqlDbType.Int).Value = (object?)accountId ?? DBNull.Value;
 
             conn.Open();
             using var reader = cmd.ExecuteReader();
@@ -75,11 +76,11 @@ namespace CafeManagementSystem.Data
 
             using var conn = DatabaseConnection.GetConnection();
             using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@AccountId", accountId);
-            cmd.Parameters.AddWithValue("@ShiftDate", shiftDate.Date);
-            cmd.Parameters.AddWithValue("@StartTime", startTime);
-            cmd.Parameters.AddWithValue("@EndTime", endTime);
-            cmd.Parameters.AddWithValue("@ExcludeId", (object?)excludeWorkShiftId ?? DBNull.Value);
+            cmd.Parameters.Add("@AccountId", SqlDbType.Int).Value = accountId;
+            cmd.Parameters.Add("@ShiftDate", SqlDbType.Date).Value = shiftDate.Date;
+            cmd.Parameters.Add("@StartTime", SqlDbType.Time).Value = startTime;
+            cmd.Parameters.Add("@EndTime", SqlDbType.Time).Value = endTime;
+            cmd.Parameters.Add("@ExcludeId", SqlDbType.Int).Value = (object?)excludeWorkShiftId ?? DBNull.Value;
 
             conn.Open();
             var count = Convert.ToInt32(cmd.ExecuteScalar());

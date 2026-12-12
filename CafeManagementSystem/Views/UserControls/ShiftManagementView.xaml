@@ -4,12 +4,15 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
-             xml:lang="vi-VN"
              d:DesignHeight="720" d:DesignWidth="1100"
              Background="{StaticResource AppBackgroundBrush}"
              FontFamily="Be Vietnam Pro, Segoe UI">
 
-    <Grid Margin="20">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <!-- Tiêu đề -->
@@ -73,7 +76,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="6.5*"/>
                         <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="3.5*"/>
+                        <ColumnDefinition Width="3.5*" MinWidth="270"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- CỘT TRÁI: DANH SÁCH CA LÀM ĐÃ PHÂN CÔNG -->
@@ -83,101 +86,115 @@
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
-                                <!-- Bộ lọc tuần / tháng -->
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
-                                <!-- DataGrid -->
                             </Grid.RowDefinitions>
 
-                            <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <!-- Hàng 0: Tiêu đề khoảng thời gian (riêng dòng, không bao giờ đè lên bộ lọc) -->
+                            <TextBlock Grid.Row="0"
+                                       Text="{Binding ShiftRangeTitleText, FallbackValue='Lịch Phân Công Ca Trong Tuần'}"
+                                       FontSize="15"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,0,10"/>
+
+                            <!-- Hàng 1: Bộ lọc ngày / tuần / tháng -->
+                            <WrapPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,4">
                                     <TextBlock Text="Ngày xem:" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                     <DatePicker x:Name="DpShiftFilterDate"
                                                 SelectedDate="{Binding ShiftFilterDate, Mode=TwoWay}"
-                                                Width="130"
-                                                Height="34"
-                                                Style="{StaticResource ModernDatePicker}"
-                                                Margin="0,0,8,0"/>
-                                    <Button Content="Lọc tuần"
-                                            Command="{Binding FilterShiftsCommand}"
-                                            Width="82"
-                                            Height="34"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Margin="0,0,6,0"/>
-                                    <Button Content="Cả tháng"
-                                            Command="{Binding FilterMonthShiftsCommand}"
-                                            Width="82"
-                                            Height="34"
-                                            Style="{StaticResource SecondaryButtonStyle}"/>
+                                                Width="136"
+                                                Height="36"
+                                                Style="{StaticResource ModernDatePicker}"/>
                                 </StackPanel>
+                                <Button Content="Lọc tuần"
+                                        Command="{Binding FilterShiftsCommand}"
+                                        MinWidth="92"
+                                        Height="36"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Margin="0,0,8,4"/>
+                                <Button Content="Cả tháng"
+                                        Command="{Binding FilterMonthShiftsCommand}"
+                                        MinWidth="94"
+                                        Height="36"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Margin="0,0,0,4"/>
+                            </WrapPanel>
 
-                                <TextBlock Text="{Binding ShiftRangeTitleText, FallbackValue='Lịch Phân Công Ca Trong Tuần'}"
-                                           FontSize="15"
-                                           FontWeight="Bold"
-                                           Foreground="{StaticResource TextPrimaryBrush}"
-                                           VerticalAlignment="Center"/>
-                            </DockPanel>
-
-                            <DataGrid Grid.Row="1"
-                                      x:Name="DgShifts"
-                                      ItemsSource="{Binding Shifts}"
-                                      SelectedItem="{Binding SelectedShift, Mode=TwoWay}"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      IsReadOnly="True"
-                                      SelectionMode="Single"
-                                      Style="{StaticResource FlatDataGridStyle}">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Ngày" Binding="{Binding ShiftDateText}" Width="1.2*"/>
-                                    <DataGridTextColumn Header="Tên Ca" Binding="{Binding ShiftName}" Width="1.4*"/>
-                                    <DataGridTextColumn Header="Bắt Đầu" Binding="{Binding StartTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1*"/>
-                                    <DataGridTextColumn Header="Kết Thúc" Binding="{Binding EndTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1*"/>
-                                    <DataGridTextColumn Header="Nhân Viên Trực" Binding="{Binding StaffName}" Width="1.8*"/>
-                                    <DataGridTemplateColumn Header="Trạng Thái" Width="1.3*">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border CornerRadius="6" Padding="8,3" HorizontalAlignment="Center">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{StaticResource StatusInfoBgBrush}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Status}" Value="Completed">
-                                                                    <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding Status}" Value="Absent">
-                                                                    <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="{StaticResource StatusInfoBrush}"/>
+                            <Grid Grid.Row="2">
+                                <DataGrid x:Name="DgShifts"
+                                          ItemsSource="{Binding Shifts}"
+                                          SelectedItem="{Binding SelectedShift, Mode=TwoWay}"
+                                          AutoGenerateColumns="False"
+                                          CanUserAddRows="False"
+                                          IsReadOnly="True"
+                                          SelectionMode="Single"
+                                          Style="{StaticResource FlatDataGridStyle}">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Ngày" Binding="{Binding ShiftDateText}" ElementStyle="{StaticResource CenterCellTextStyle}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" Width="1.15*"/>
+                                        <DataGridTextColumn Header="Tên Ca" Binding="{Binding ShiftName}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.35*"/>
+                                        <DataGridTextColumn Header="Bắt Đầu" Binding="{Binding StartTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="0.9*"/>
+                                        <DataGridTextColumn Header="Kết Thúc" Binding="{Binding EndTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="0.9*"/>
+                                        <DataGridTextColumn Header="Nhân Viên Trực" Binding="{Binding StaffName}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.7*"/>
+                                        <DataGridTemplateColumn Header="Trạng Thái" Width="1.3*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border CornerRadius="6" Padding="8,3" HorizontalAlignment="Center">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{StaticResource StatusInfoBgBrush}"/>
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Completed">
-                                                                        <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                                                        <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Absent">
-                                                                        <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}"/>
+                                                                        <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}"/>
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{StaticResource StatusInfoBrush}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="Completed">
+                                                                            <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="Absent">
+                                                                            <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <TextBlock Text="Chưa có lịch phân ca nào trong khoảng thời gian này."
+                                           FontSize="13"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           Visibility="{Binding HasNoShifts, Converter={StaticResource BoolToVis}}"/>
+                            </Grid>
                         </Grid>
                     </Border>
 
                     <!-- CỘT PHẢI: INLINE FORM TẠO / SỬA CA LÀM -->
                     <Border Grid.Column="2"
                             Style="{StaticResource FlatCardBorderStyle}"
-                            Padding="18">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            Padding="16,16,6,16">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled"
+                                      Padding="0,0,10,0">
                             <StackPanel>
                                 <TextBlock Text="THIẾT LẬP CA LÀM VIỆC"
                                            FontSize="16"
@@ -188,29 +205,29 @@
                                 <!-- Chọn nhân viên -->
                                 <TextBlock Text="Nhân viên phụ trách (*)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                                 <ComboBox x:Name="FormShiftStaffCmb"
+                                          Style="{StaticResource SharedFlatComboBoxStyle}"
                                           ItemsSource="{Binding AssignableStaff}"
                                           SelectedItem="{Binding SelectedFormStaff, Mode=TwoWay}"
                                           DisplayMemberPath="DisplayLabel"
-                                          Height="36"
-                                          VerticalContentAlignment="Center"
+                                          Height="38"
                                           Margin="0,0,0,10"/>
 
                                 <!-- Chọn ngày -->
                                 <TextBlock Text="Ngày làm việc (*)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                                 <DatePicker x:Name="FormShiftDate"
                                             SelectedDate="{Binding FormShiftDate, Mode=TwoWay}"
-                                            Height="36"
+                                            Height="38"
                                             Style="{StaticResource ModernDatePicker}"
                                             Margin="0,0,0,10"/>
 
                                 <!-- Mẫu ca -->
                                 <TextBlock Text="Mẫu ca nhanh" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                                 <ComboBox x:Name="FormShiftTypeCmb"
+                                          Style="{StaticResource SharedFlatComboBoxStyle}"
                                           ItemsSource="{Binding ShiftTemplates}"
                                           SelectedItem="{Binding SelectedShiftTemplate, Mode=TwoWay}"
                                           DisplayMemberPath="Label"
-                                          Height="36"
-                                          VerticalContentAlignment="Center"
+                                          Height="38"
                                           Margin="0,0,0,10"/>
 
                                 <!-- Tên ca -->
@@ -230,17 +247,19 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Giờ bắt đầu (HH:mm)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBlock Text="Giờ bắt đầu" ToolTip="Định dạng HH:mm (ví dụ: 07:00)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
                                         <TextBox x:Name="FormShiftStart"
                                                  Text="{Binding FormStartTimeText, UpdateSourceTrigger=PropertyChanged}"
                                                  Height="36"
+                                                 ToolTip="Nhập giờ theo định dạng HH:mm (ví dụ: 07:00)"
                                                  Style="{StaticResource FlatTextBoxStyle}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Giờ kết thúc (HH:mm)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                        <TextBlock Text="Giờ kết thúc" ToolTip="Định dạng HH:mm (ví dụ: 15:00)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,0,0,4"/>
                                         <TextBox x:Name="FormShiftEnd"
                                                  Text="{Binding FormEndTimeText, UpdateSourceTrigger=PropertyChanged}"
                                                  Height="36"
+                                                 ToolTip="Nhập giờ theo định dạng HH:mm (ví dụ: 15:00)"
                                                  Style="{StaticResource FlatTextBoxStyle}"/>
                                     </StackPanel>
                                 </Grid>
@@ -248,11 +267,11 @@
                                 <!-- Trạng thái ca -->
                                 <TextBlock Text="Trạng thái ca" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                                 <ComboBox x:Name="FormShiftStatusCmb"
+                                          Style="{StaticResource SharedFlatComboBoxStyle}"
                                           ItemsSource="{Binding ShiftStatusOptions}"
                                           SelectedItem="{Binding SelectedFormStatus, Mode=TwoWay}"
                                           DisplayMemberPath="Label"
-                                          Height="36"
-                                          VerticalContentAlignment="Center"
+                                          Height="38"
                                           Margin="0,0,0,12"/>
 
                                 <!-- Banner thông báo kết quả / lỗi -->
@@ -349,41 +368,43 @@
                         </Grid.RowDefinitions>
 
                         <!-- Thanh bộ lọc đối soát -->
-                        <DockPanel Grid.Row="0" Margin="0,0,0,12">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <WrapPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4">
                                 <TextBlock Text="Từ ngày:" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <DatePicker x:Name="DpAuditFrom"
                                             SelectedDate="{Binding AuditFromDate, Mode=TwoWay}"
-                                            Width="130"
-                                            Height="34"
-                                            Style="{StaticResource ModernDatePicker}"
-                                            Margin="0,0,12,0"/>
+                                            Width="136"
+                                            Height="36"
+                                            Style="{StaticResource ModernDatePicker}"/>
+                            </StackPanel>
 
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4">
                                 <TextBlock Text="Đến ngày:" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <DatePicker x:Name="DpAuditTo"
                                             SelectedDate="{Binding AuditToDate, Mode=TwoWay}"
-                                            Width="130"
-                                            Height="34"
-                                            Style="{StaticResource ModernDatePicker}"
-                                            Margin="0,0,12,0"/>
+                                            Width="136"
+                                            Height="36"
+                                            Style="{StaticResource ModernDatePicker}"/>
+                            </StackPanel>
 
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,4">
                                 <TextBlock Text="Nhân viên:" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <ComboBox x:Name="CmbAuditStaff"
+                                          Style="{StaticResource SharedFlatComboBoxStyle}"
                                           ItemsSource="{Binding AuditStaffOptions}"
                                           SelectedItem="{Binding SelectedAuditStaff, Mode=TwoWay}"
                                           DisplayMemberPath="DisplayLabel"
-                                          Width="190"
-                                          Height="34"
-                                          VerticalContentAlignment="Center"
-                                          Margin="0,0,10,0"/>
-
-                                <Button Content="Lọc đối soát"
-                                        Command="{Binding FilterAuditCommand}"
-                                        Width="105"
-                                        Height="34"
-                                        Style="{StaticResource PrimaryButtonStyle}"/>
+                                          Width="210"
+                                          Height="36"/>
                             </StackPanel>
-                        </DockPanel>
+
+                            <Button Content="Lọc đối soát"
+                                    Command="{Binding FilterAuditCommand}"
+                                    MinWidth="112"
+                                    Height="36"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Margin="0,0,0,4"/>
+                        </WrapPanel>
 
                         <!-- Banner thông báo lỗi Tab 2 -->
                         <Border Grid.Row="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,10">
@@ -416,25 +437,34 @@
                         </Border>
 
                         <!-- DataGrid bảng chấm công toàn quán -->
-                        <DataGrid Grid.Row="2"
-                                  x:Name="DgAuditTable"
-                                  ItemsSource="{Binding AuditRecords}"
-                                  AutoGenerateColumns="False"
-                                  CanUserAddRows="False"
-                                  IsReadOnly="True"
-                                  Style="{StaticResource FlatDataGridStyle}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Mã NV" Binding="{Binding StaffCode}" Width="80"/>
-                                <DataGridTextColumn Header="Họ và Tên" Binding="{Binding StaffName}" Width="1.8*"/>
-                                <DataGridTextColumn Header="Ngày Làm" Binding="{Binding Date}" Width="1.2*"/>
-                                <DataGridTextColumn Header="Ca Phân Công" Binding="{Binding ShiftName}" Width="1.5*"/>
-                                <DataGridTextColumn Header="Check-in" Binding="{Binding CheckInTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1.0*"/>
-                                <DataGridTextColumn Header="Check-out" Binding="{Binding CheckOutTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1.0*"/>
-                                <DataGridTextColumn Header="Số Giờ Làm" Binding="{Binding WorkHours, StringFormat={}{0:N2} giờ}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1.1*"/>
-                                <DataGridTextColumn Header="Tiền Lương Ca" Binding="{Binding ShiftWage, StringFormat={}{0:N0}đ}" HeaderStyle="{StaticResource RightColumnHeaderStyle}" ElementStyle="{StaticResource RightCellTextStyle}" Width="1.4*"/>
-                                <DataGridTextColumn Header="Ghi Chú" Binding="{Binding Note}" Width="1.8*"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                        <Grid Grid.Row="2">
+                            <DataGrid x:Name="DgAuditTable"
+                                      ItemsSource="{Binding AuditRecords}"
+                                      AutoGenerateColumns="False"
+                                      CanUserAddRows="False"
+                                      IsReadOnly="True"
+                                      Style="{StaticResource FlatDataGridStyle}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Mã NV" Binding="{Binding StaffCode}" ElementStyle="{StaticResource CenterCellTextStyle}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" Width="74"/>
+                                    <DataGridTextColumn Header="Họ và Tên" Binding="{Binding StaffName}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.65*"/>
+                                    <DataGridTextColumn Header="Ngày Làm" Binding="{Binding Date}" ElementStyle="{StaticResource CenterCellTextStyle}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" Width="1.15*"/>
+                                    <DataGridTextColumn Header="Ca Phân Công" Binding="{Binding ShiftName}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.45*"/>
+                                    <DataGridTextColumn Header="Check-in" Binding="{Binding CheckInTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="0.95*"/>
+                                    <DataGridTextColumn Header="Check-out" Binding="{Binding CheckOutTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="0.95*"/>
+                                    <DataGridTextColumn Header="Số Giờ Làm" Binding="{Binding WorkHours, StringFormat={}{0:N2} giờ}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="1.1*"/>
+                                    <DataGridTextColumn Header="Tiền Lương Ca" Binding="{Binding ShiftWage, StringFormat={}{0:N0}đ}" HeaderStyle="{StaticResource RightColumnHeaderStyle}" ElementStyle="{StaticResource RightCellTextStyle}" Width="1.35*"/>
+                                    <DataGridTextColumn Header="Ghi Chú" Binding="{Binding Note}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.6*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="Không có bản ghi chấm công nào trong khoảng thời gian đã chọn."
+                                       FontSize="13"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       Visibility="{Binding HasNoAuditRecords, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
 
                         <!-- Footer tổng chi phí lương -->
                         <Border Grid.Row="3"

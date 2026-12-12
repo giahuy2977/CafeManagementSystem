@@ -4,9 +4,9 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="Cafe Management System - Phân Hệ Bán Hàng &amp; Chấm Công (Staff)" 
-        Height="760" Width="1280"
-        MinHeight="640" MinWidth="1024"
+        Title="Cafe Management System - Phân Hệ Bán Hàng &amp; Chấm Công (Staff)"
+        Height="740" Width="1280"
+        MinHeight="560" MinWidth="1024"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource AppBackgroundBrush}"
         FontFamily="Be Vietnam Pro, Segoe UI">
@@ -18,10 +18,10 @@
         </Grid.ColumnDefinitions>
 
         <!-- ================================================ -->
-        <!-- CỘT 0: SIDEBAR DÀNH CHO NHÂN VIÊN                 -->
+        <!-- CỘT 0: SIDEBAR DÀNH CHO NHÂN VIÊN                -->
         <!-- ================================================ -->
         <Border Grid.Column="0"
-                Background="{StaticResource PrimaryBrush}"
+                Background="{DynamicResource PrimaryBrush}"
                 Padding="0" Margin="0">
             <Grid>
                 <Grid.RowDefinitions>
@@ -31,11 +31,11 @@
                 </Grid.RowDefinitions>
 
                 <!-- Tiêu đề logo Sidebar -->
-                <StackPanel Grid.Row="0" Margin="0, 24, 0, 32" HorizontalAlignment="Center">
+                <StackPanel Grid.Row="0" Margin="0,20,0,24" HorizontalAlignment="Center">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <TextBlock Text="&#x2615;" 
-                                   FontFamily="Segoe UI Symbol" 
-                                   FontSize="24" 
+                        <TextBlock Text="&#x2615;"
+                                   FontFamily="Segoe UI Symbol"
+                                   FontSize="24"
                                    Foreground="{StaticResource AccentBrush}"
                                    VerticalAlignment="Center"
                                    Margin="0,0,8,0"/>
@@ -54,71 +54,76 @@
                 </StackPanel>
 
                 <!-- Bộ 4 nút Sidebar phía trên (Tuyệt đối KHÔNG có Thống kê) -->
-                <StackPanel Grid.Row="1">
-                    <!-- Nút 1: Bán hàng (Sales) -->
-                    <RadioButton x:Name="NavSalesBtn"
-                                 GroupName="StaffNavigation"
-                                 IsChecked="{Binding IsSalesSelected, Mode=TwoWay}"
-                                 Command="{Binding NavigateSalesCommand}"
-                                 Tag="Sales"
-                                 Style="{StaticResource SidebarNavButtonStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE80A;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Bán hàng (Sales)" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,0,4,0">
+                    <StackPanel>
+                        <!-- Nút 1: Bán hàng (POS) -->
+                        <RadioButton x:Name="NavSalesBtn"
+                                     GroupName="StaffNavigation"
+                                     IsChecked="{Binding IsSalesSelected, Mode=OneWay}"
+                                     Command="{Binding NavigateSalesCommand}"
+                                     Tag="Sales"
+                                     Style="{StaticResource SidebarNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE80A;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Bán hàng (POS)" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </RadioButton>
 
-                    <!-- Nút 2: Thực đơn (Menu - Chỉ đọc) -->
-                    <RadioButton x:Name="NavMenuBtn"
-                                 GroupName="StaffNavigation"
-                                 IsChecked="{Binding IsMenuSelected, Mode=TwoWay}"
-                                 Command="{Binding NavigateMenuCommand}"
-                                 Tag="Menu"
-                                 Style="{StaticResource SidebarNavButtonStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xEC32;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Thực đơn" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
+                        <!-- Nút 2: Thực đơn (Menu - Chỉ đọc) -->
+                        <RadioButton x:Name="NavMenuBtn"
+                                     GroupName="StaffNavigation"
+                                     IsChecked="{Binding IsMenuSelected, Mode=OneWay}"
+                                     Command="{Binding NavigateMenuCommand}"
+                                     Tag="Menu"
+                                     Style="{StaticResource SidebarNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xEC32;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Thực đơn" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </RadioButton>
 
-                    <!-- Nút 3: Hóa đơn (Invoices) -->
-                    <RadioButton x:Name="NavInvoicesBtn"
-                                 GroupName="StaffNavigation"
-                                 IsChecked="{Binding IsInvoicesSelected, Mode=TwoWay}"
-                                 Command="{Binding NavigateInvoicesCommand}"
-                                 Tag="Invoices"
-                                 Style="{StaticResource SidebarNavButtonStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8A1;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Hóa đơn" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
+                        <!-- Nút 3: Hóa đơn (Invoices) -->
+                        <RadioButton x:Name="NavInvoicesBtn"
+                                     GroupName="StaffNavigation"
+                                     IsChecked="{Binding IsInvoicesSelected, Mode=OneWay}"
+                                     Command="{Binding NavigateInvoicesCommand}"
+                                     Tag="Invoices"
+                                     Style="{StaticResource SidebarNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8A1;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Tra cứu Hóa đơn" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </RadioButton>
 
-                    <!-- Nút 4: Chấm công (Attendance) -->
-                    <RadioButton x:Name="NavAttendanceBtn"
-                                 GroupName="StaffNavigation"
-                                 IsChecked="{Binding IsAttendanceSelected, Mode=TwoWay}"
-                                 Command="{Binding NavigateAttendanceCommand}"
-                                 Tag="Attendance"
-                                 Style="{StaticResource SidebarNavButtonStyle}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8F7;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Chấm công (Ca làm)" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
+                        <!-- Nút 4: Chấm công (Attendance) -->
+                        <RadioButton x:Name="NavAttendanceBtn"
+                                     GroupName="StaffNavigation"
+                                     IsChecked="{Binding IsAttendanceSelected, Mode=OneWay}"
+                                     Command="{Binding NavigateAttendanceCommand}"
+                                     Tag="Attendance"
+                                     Style="{StaticResource SidebarNavButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8F7;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Chấm công" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+                </ScrollViewer>
 
                 <!-- Cụm dưới đáy: Cài đặt và Tên nhân viên -->
                 <StackPanel Grid.Row="2" Margin="0,0,0,16">
                     <RadioButton x:Name="NavSettingsBtn"
                                  GroupName="StaffNavigation"
-                                 IsChecked="{Binding IsSettingsSelected, Mode=TwoWay}"
+                                 IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
                                  Command="{Binding NavigateSettingsCommand}"
                                  Tag="Settings"
                                  Style="{StaticResource SidebarNavButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="16" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="Cài đặt" VerticalAlignment="Center"/>
+                            <TextBlock Text="Cài đặt" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                     </RadioButton>
 
@@ -133,19 +138,19 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{StaticResource TextOnDarkBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="StaffNameDisplay" 
-                                       Text="{Binding DisplayName, FallbackValue='Nguyễn Thu Ngân'}" 
-                                       FontSize="13" 
-                                       Foreground="{StaticResource TextOnDarkBrush}" 
-                                       VerticalAlignment="Center" 
+                            <TextBlock x:Name="StaffNameDisplay"
+                                       Text="{Binding DisplayName, FallbackValue='Nguyễn Thu Ngân'}"
+                                       FontSize="13"
+                                       Foreground="{StaticResource TextOnDarkBrush}"
+                                       VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
-                        <Button Grid.Column="1" 
+                        <Button Grid.Column="1"
                                 Command="{Binding LogoutCommand}"
-                                ToolTip="Đăng xuất" 
-                                Background="Transparent" 
-                                BorderThickness="0" 
-                                Cursor="Hand" 
+                                ToolTip="Đăng xuất"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Cursor="Hand"
                                 Padding="4">
                             <TextBlock Text="&#xF3B1;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource StatusErrBgBrush}"/>
                         </Button>
@@ -157,8 +162,8 @@
         <!-- ================================================ -->
         <!-- CỘT 1: VÙNG NỘI DUNG HIỂN THỊ CÁC MÀN HÌNH CON   -->
         <!-- ================================================ -->
-        <ContentControl x:Name="StaffContentArea" 
-                        Grid.Column="1" 
+        <ContentControl x:Name="StaffContentArea"
+                        Grid.Column="1"
                         Margin="0"
                         Content="{Binding CurrentView}"/>
     </Grid>
