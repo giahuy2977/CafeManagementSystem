@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using CafeManagementSystem.ViewModels;
 
 namespace CafeManagementSystem.Views.UserControls
 {
@@ -12,14 +9,39 @@ namespace CafeManagementSystem.Views.UserControls
     /// </summary>
     public partial class StaffManagementView : UserControl
     {
-        
-
         public StaffManagementView()
         {
             InitializeComponent();
-            
+            DataContextChanged += StaffManagementView_DataContextChanged;
         }
 
-       
+        private void StaffManagementView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (e.OldValue is StaffManagementViewModel oldVm)
+            {
+                oldVm.PasswordCleared -= OnPasswordCleared;
+            }
+
+            if (e.NewValue is StaffManagementViewModel newVm)
+            {
+                newVm.PasswordCleared += OnPasswordCleared;
+            }
+        }
+
+        private void FormPassword_PasswordChanged(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is StaffManagementViewModel vm)
+            {
+                vm.FormPassword = FormPassword.Password;
+            }
+        }
+
+        private void OnPasswordCleared()
+        {
+            if (!string.IsNullOrEmpty(FormPassword.Password))
+            {
+                FormPassword.Clear();
+            }
+        }
     }
 }

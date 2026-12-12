@@ -11,6 +11,10 @@
         ResizeMode="NoResize"
         FontFamily="Be Vietnam Pro, Segoe UI">
 
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="96"/>
@@ -57,7 +61,7 @@
             <!-- ======================================================== -->
             <!-- KHUNG 1: ĐĂNG NHẬP (Mặc định hiển thị)                   -->
             <!-- ======================================================== -->
-            <StackPanel x:Name="LoginPanel" Visibility="Visible">
+            <StackPanel x:Name="LoginPanel" Visibility="{Binding IsLoginMode, Converter={StaticResource BoolToVis}}">
                 
                 <!-- Thanh chuyển đổi vai trò (Role Toggle: Nhân viên | Chủ quán) -->
                 <TextBlock Text="Chọn vai trò đăng nhập:"
@@ -80,7 +84,7 @@
 
                         <RadioButton x:Name="RbStaffRole"
                                      GroupName="RoleToggle"
-                                     IsChecked="True"
+                                     IsChecked="{Binding IsStaffRole}"
                                      Content="Nhân viên"
                                      HorizontalAlignment="Stretch"
                                      HorizontalContentAlignment="Center"
@@ -112,6 +116,7 @@
                         <RadioButton x:Name="RbOwnerRole"
                                      Grid.Column="1"
                                      GroupName="RoleToggle"
+                                     IsChecked="{Binding IsOwnerRole}"
                                      Content="Chủ quán"
                                      HorizontalAlignment="Stretch"
                                      HorizontalContentAlignment="Center"
@@ -150,7 +155,7 @@
                            Margin="0,0,0,4"/>
                 <TextBox x:Name="TxtLoginUser"
                          Height="38"
-                         Text="staff@cafe.com"
+                         Text="{Binding LoginKey, UpdateSourceTrigger=PropertyChanged}"
                          Style="{StaticResource FlatTextBoxStyle}"
                          Margin="0,0,0,10"/>
 
@@ -168,17 +173,19 @@
                         Margin="0,0,0,6">
                     <PasswordBox x:Name="TxtLoginPassword"
                                  FontSize="14"
-                                 Password="123"
                                  Foreground="{StaticResource TextPrimaryBrush}"
                                  Background="Transparent"
                                  BorderThickness="0"
                                  Padding="12,0"
-                                 VerticalContentAlignment="Center"/>
+                                 VerticalContentAlignment="Center"
+                                 PasswordChanged="TxtLoginPassword_PasswordChanged"/>
                 </Border>
 
                 <!-- Quên mật khẩu link -->
                 <TextBlock HorizontalAlignment="Right" Margin="0,0,0,12">
-                    <Hyperlink Foreground="{StaticResource SecondaryBrush}"
+                    <Hyperlink Command="{Binding SwitchModeCommand}"
+                               CommandParameter="Forgot"
+                               Foreground="{StaticResource SecondaryBrush}"
                                TextDecorations="None">
                         Quên mật khẩu?
                     </Hyperlink>
@@ -186,23 +193,27 @@
 
                 <!-- Dòng báo lỗi / trạng thái -->
                 <TextBlock x:Name="TxtLoginError"
-                           Text=""
+                           Text="{Binding ErrorMessage}"
                            FontSize="12"
                            Foreground="{StaticResource StatusErrBrush}"
-                           Visibility="Collapsed"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
                            Margin="0,0,0,8"/>
 
                 <!-- Nút Đăng nhập -->
                 <Button Content="Đăng nhập"
                         Height="40"
                         IsDefault="True"
+                        Command="{Binding LoginCommand}"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Margin="0,0,0,12"/>
 
                 <!-- Link chuyển sang Tạo tài khoản -->
                 <TextBlock HorizontalAlignment="Center" Margin="0,4,0,0">
                     <Run Text="Chưa có tài khoản?" Foreground="{StaticResource TextSecondaryBrush}"/>
-                    <Hyperlink Foreground="{StaticResource PrimaryBrush}"
+                    <Hyperlink Command="{Binding SwitchModeCommand}"
+                               CommandParameter="Register"
+                               Foreground="{StaticResource PrimaryBrush}"
                                FontWeight="Bold"
                                TextDecorations="None">
                         Đăng ký ngay
@@ -213,7 +224,7 @@
             <!-- ======================================================== -->
             <!-- KHUNG 2: TẠO TÀI KHOẢN (ĐĂNG KÝ)                         -->
             <!-- ======================================================== -->
-            <StackPanel x:Name="RegisterPanel" Visibility="Collapsed">
+            <StackPanel x:Name="RegisterPanel" Visibility="{Binding IsRegisterMode, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="TẠO TÀI KHOẢN MỚI"
                            FontSize="16"
                            FontWeight="Bold"
@@ -223,34 +234,43 @@
 
                 <!-- Role chọn khi đăng ký -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12">
-                    <RadioButton x:Name="RbRegStaff" Content="Nhân viên" IsChecked="True" GroupName="RegRole" Margin="0,0,20,0" FontWeight="SemiBold"/>
-                    <RadioButton x:Name="RbRegOwner" Content="Chủ quán" GroupName="RegRole" FontWeight="SemiBold"/>
+                    <RadioButton x:Name="RbRegStaff" Content="Nhân viên" IsChecked="{Binding IsRegStaffRole}" GroupName="RegRole" Margin="0,0,20,0" FontWeight="SemiBold"/>
+                    <RadioButton x:Name="RbRegOwner" Content="Chủ quán" IsChecked="{Binding IsRegOwnerRole}" GroupName="RegRole" FontWeight="SemiBold"/>
                 </StackPanel>
 
                 <!-- Họ và tên -->
                 <TextBlock Text="Họ và tên" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="TxtRegFullName" Height="36" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,8"/>
+                <TextBox x:Name="TxtRegFullName" Height="36" Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,8"/>
 
                 <!-- Email -->
                 <TextBlock Text="Email" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="TxtRegEmail" Height="36" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,8"/>
+                <TextBox x:Name="TxtRegEmail" Height="36" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,8"/>
 
                 <!-- Mật khẩu -->
                 <TextBlock Text="Mật khẩu" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                <Border Height="36" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrushDefault}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,14">
-                    <PasswordBox x:Name="TxtRegPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center"/>
+                <Border Height="36" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrushDefault}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,8">
+                    <PasswordBox x:Name="TxtRegPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center" PasswordChanged="TxtRegPassword_PasswordChanged"/>
                 </Border>
+
+                <!-- Dòng báo lỗi -->
+                <TextBlock Text="{Binding ErrorMessage}"
+                           FontSize="12"
+                           Foreground="{StaticResource StatusErrBrush}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
+                           Margin="0,0,0,8"/>
 
                 <!-- Nút Đăng ký -->
                 <Button Content="Tạo tài khoản"
                         Height="40"
+                        Command="{Binding RegisterCommand}"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Margin="0,0,0,10"/>
 
                 <!-- Quay lại đăng nhập -->
                 <TextBlock HorizontalAlignment="Center">
                     <Run Text="Đã có tài khoản?" Foreground="{StaticResource TextSecondaryBrush}"/>
-                    <Hyperlink Foreground="{StaticResource PrimaryBrush}" FontWeight="Bold" TextDecorations="None">
+                    <Hyperlink Command="{Binding SwitchModeCommand}" CommandParameter="Login" Foreground="{StaticResource PrimaryBrush}" FontWeight="Bold" TextDecorations="None">
                         Quay lại Đăng nhập
                     </Hyperlink>
                 </TextBlock>
@@ -259,7 +279,7 @@
             <!-- ======================================================== -->
             <!-- KHUNG 3: QUÊN MẬT KHẨU                                   -->
             <!-- ======================================================== -->
-            <StackPanel x:Name="ForgotPanel" Visibility="Collapsed">
+            <StackPanel x:Name="ForgotPanel" Visibility="{Binding IsForgotMode, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="KHÔI PHỤC MẬT KHẨU"
                            FontSize="16"
                            FontWeight="Bold"
@@ -274,29 +294,38 @@
 
                 <!-- Email -->
                 <TextBlock Text="Email đã đăng ký" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                <TextBox x:Name="TxtForgotEmail" Height="36" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,8"/>
+                <TextBox x:Name="TxtForgotEmail" Height="36" Text="{Binding ForgotEmail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,8"/>
 
                 <!-- Mật khẩu mới -->
                 <TextBlock Text="Mật khẩu mới" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                 <Border Height="36" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrushDefault}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,8">
-                    <PasswordBox x:Name="TxtForgotNewPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center"/>
+                    <PasswordBox x:Name="TxtForgotNewPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center" PasswordChanged="TxtForgotNewPassword_PasswordChanged"/>
                 </Border>
 
                 <!-- Xác nhận mật khẩu mới -->
                 <TextBlock Text="Xác nhận mật khẩu mới" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                <Border Height="36" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrushDefault}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,14">
-                    <PasswordBox x:Name="TxtForgotConfirmPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center"/>
+                <Border Height="36" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrushDefault}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,8">
+                    <PasswordBox x:Name="TxtForgotConfirmPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center" PasswordChanged="TxtForgotConfirmPassword_PasswordChanged"/>
                 </Border>
+
+                <!-- Dòng báo lỗi -->
+                <TextBlock Text="{Binding ErrorMessage}"
+                           FontSize="12"
+                           Foreground="{StaticResource StatusErrBrush}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
+                           Margin="0,0,0,8"/>
 
                 <!-- Nút Đặt lại mật khẩu -->
                 <Button Content="Đặt lại mật khẩu"
                         Height="40"
+                        Command="{Binding ResetPasswordCommand}"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Margin="0,0,0,10"/>
 
                 <!-- Quay lại đăng nhập -->
                 <TextBlock HorizontalAlignment="Center">
-                    <Hyperlink Foreground="{StaticResource PrimaryBrush}" FontWeight="Bold" TextDecorations="None">
+                    <Hyperlink Command="{Binding SwitchModeCommand}" CommandParameter="Login" Foreground="{StaticResource PrimaryBrush}" FontWeight="Bold" TextDecorations="None">
                         Quay lại Đăng nhập
                     </Hyperlink>
                 </TextBlock>

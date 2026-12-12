@@ -375,7 +375,8 @@
                                    Style="{StaticResource PasswordLabelStyle}"/>
 
                         <PasswordBox x:Name="CurrentPasswordInputBox"
-                                     Style="{StaticResource PasswordInputStyle}"/>
+                                     Style="{StaticResource PasswordInputStyle}"
+                                     PasswordChanged="CurrentPasswordInputBox_PasswordChanged"/>
 
                     </StackPanel>
 
@@ -387,7 +388,8 @@
                                    Style="{StaticResource PasswordLabelStyle}"/>
 
                         <PasswordBox x:Name="NewPasswordInputBox"
-                                     Style="{StaticResource PasswordInputStyle}"/>
+                                     Style="{StaticResource PasswordInputStyle}"
+                                     PasswordChanged="NewPasswordInputBox_PasswordChanged"/>
 
                     </StackPanel>
 
@@ -399,7 +401,8 @@
                                    Style="{StaticResource PasswordLabelStyle}"/>
 
                         <PasswordBox x:Name="ConfirmPasswordInputBox"
-                                     Style="{StaticResource PasswordInputStyle}"/>
+                                     Style="{StaticResource PasswordInputStyle}"
+                                     PasswordChanged="ConfirmPasswordInputBox_PasswordChanged"/>
 
                     </StackPanel>
 

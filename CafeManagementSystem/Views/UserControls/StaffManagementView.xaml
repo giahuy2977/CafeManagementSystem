@@ -64,6 +64,7 @@
                         <TextBox x:Name="TxtSearchStaff"
                                  Grid.Column="0"
                                  Height="36"
+                                 Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FlatTextBoxStyle}"
                                  Margin="0,0,8,0"
                                  ToolTip="Tìm theo Tên, Email hoặc Số điện thoại..."/>
@@ -73,7 +74,7 @@
                                   Grid.Column="1"
                                   Width="130"
                                   Height="36"
-                                  SelectedIndex="0"
+                                  SelectedIndex="{Binding SelectedStatusFilterIndex}"
                                   VerticalContentAlignment="Center"
                                   Margin="0,0,8,0">
                             <ComboBoxItem Content="Tất cả trạng thái"/>
@@ -86,6 +87,7 @@
                                 Content="Tìm kiếm"
                                 Width="90"
                                 Height="36"
+                                Command="{Binding SearchCommand}"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Margin="0,0,6,0"/>
 
@@ -94,12 +96,15 @@
                                 Content="Làm mới"
                                 Width="85"
                                 Height="36"
+                                Command="{Binding RefreshCommand}"
                                 Style="{StaticResource SecondaryButtonStyle}"/>
                     </Grid>
 
                     <!-- DataGrid danh sách nhân sự -->
                     <DataGrid Grid.Row="1"
                               x:Name="DgStaffList"
+                              ItemsSource="{Binding StaffList}"
+                              SelectedItem="{Binding SelectedStaff}"
                               AutoGenerateColumns="False"
                               CanUserAddRows="False"
                               IsReadOnly="True"
@@ -115,8 +120,29 @@
                             <DataGridTemplateColumn Header="Trạng Thái" Width="1.2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Background="{Binding StatusBgBrush}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
-                                            <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StatusFgBrush}"/>
+                                        <Border CornerRadius="6" Padding="8,3" HorizontalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsActive}" Value="False">
+                                                            <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="False">
+                                                                <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
@@ -142,39 +168,39 @@
 
                         <!-- Mã nhân viên -->
                         <TextBlock Text="Mã nhân sự" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="FormStaffCode" Height="36" IsReadOnly="True" Background="{StaticResource SurfaceAltBrush}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
+                        <TextBox x:Name="FormStaffCode" Height="36" Text="{Binding FormStaffCode, Mode=OneWay}" IsReadOnly="True" Background="{StaticResource SurfaceAltBrush}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
 
                         <!-- Họ và tên -->
                         <TextBlock Text="Họ và tên (*)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="FormDisplayName" Height="36" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
+                        <TextBox x:Name="FormDisplayName" Height="36" Text="{Binding FormDisplayName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
 
                         <!-- Email -->
                         <TextBlock Text="Email đăng nhập (*)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="FormEmail" Height="36" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
+                        <TextBox x:Name="FormEmail" Height="36" Text="{Binding FormEmail, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
 
                         <!-- Số điện thoại -->
                         <TextBlock Text="Số điện thoại" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="FormPhone" Height="36" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
+                        <TextBox x:Name="FormPhone" Height="36" Text="{Binding FormPhone, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
 
                         <!-- Mật khẩu khởi tạo -->
                         <TextBlock Text="Mật khẩu khởi tạo / Đặt lại" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
                         <Border Height="36" Background="{StaticResource SurfaceCardBrush}" BorderBrush="{StaticResource BorderBrushDefault}" BorderThickness="1" CornerRadius="8" Margin="0,0,0,10">
-                            <PasswordBox x:Name="FormPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center"/>
+                            <PasswordBox x:Name="FormPassword" FontSize="14" BorderThickness="0" Padding="12,0" VerticalContentAlignment="Center" PasswordChanged="FormPassword_PasswordChanged"/>
                         </Border>
 
                         <!-- Mức lương giờ -->
                         <TextBlock Text="Mức lương theo giờ (VNĐ/h) (*)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="FormHourlyRate" Height="36" Text="25000" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
+                        <TextBox x:Name="FormHourlyRate" Height="36" Text="{Binding FormHourlyRate, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource FlatTextBoxStyle}" Margin="0,0,0,10"/>
 
                         <!-- Vai trò -->
                         <TextBlock Text="Vai trò hệ thống" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="FormRoleCmb" Height="36" SelectedIndex="0" VerticalContentAlignment="Center" Margin="0,0,0,10">
+                        <ComboBox x:Name="FormRoleCmb" Height="36" SelectedIndex="{Binding FormRoleIndex}" VerticalContentAlignment="Center" Margin="0,0,0,10">
                             <ComboBoxItem Content="Staff (Nhân viên)"/>
                             <ComboBoxItem Content="Owner (Chủ quán)"/>
                         </ComboBox>
 
                         <!-- Trạng thái hoạt động -->
-                        <CheckBox x:Name="FormIsActiveChk" Content="Tài khoản đang hoạt động (Cho phép đăng nhập)" IsChecked="True" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,16"/>
+                        <CheckBox x:Name="FormIsActiveChk" Content="Tài khoản đang hoạt động (Cho phép đăng nhập)" IsChecked="{Binding FormIsActive}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,16"/>
 
                         <!-- Cụm nút hành động -->
                         <Grid Margin="0,0,0,8">
@@ -183,8 +209,8 @@
                                 <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="Thêm mới" Height="38" Style="{StaticResource PrimaryButtonStyle}"/>
-                            <Button Grid.Column="2" Content="Lưu cập nhật" Height="38" Style="{StaticResource SecondaryButtonStyle}"/>
+                            <Button Grid.Column="0" Content="Thêm mới" Height="38" Command="{Binding AddStaffCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
+                            <Button Grid.Column="2" Content="Lưu cập nhật" Height="38" Command="{Binding SaveStaffCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
                         </Grid>
 
                         <Grid Margin="0,0,0,8">
@@ -193,8 +219,8 @@
                                 <ColumnDefinition Width="8"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="Khóa / Mở" Height="38" Style="{StaticResource DangerButtonStyle}"/>
-                            <Button Grid.Column="2" Content="Làm sạch form" Height="38" Style="{StaticResource SecondaryButtonStyle}"/>
+                            <Button Grid.Column="0" Content="Khóa / Mở" Height="38" Command="{Binding ToggleActiveCommand}" Style="{StaticResource DangerButtonStyle}"/>
+                            <Button Grid.Column="2" Content="Làm sạch form" Height="38" Command="{Binding ClearFormCommand}" Style="{StaticResource SecondaryButtonStyle}"/>
                         </Grid>
                     </StackPanel>
                 </ScrollViewer>
