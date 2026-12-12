@@ -56,6 +56,33 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- Style nút icon phẳng (không hiện nền xanh mặc định của Windows khi hover) -->
+        <Style x:Key="FlatIconButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="border"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="border" Property="Background" Value="{StaticResource TintBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="border" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid Margin="16">
@@ -110,11 +137,11 @@
         <!-- ================================================================ -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2.3*" MinWidth="220" />
+                <ColumnDefinition Width="2.3*" MinWidth="180" />
                 <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="4.2*" MinWidth="320" />
+                <ColumnDefinition Width="4.2*" MinWidth="280" />
                 <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="3.5*" MinWidth="300" />
+                <ColumnDefinition Width="3.5*" MinWidth="260" />
             </Grid.ColumnDefinitions>
 
             <!-- ============================================================ -->
@@ -132,12 +159,9 @@
                     <!-- Header cột bàn -->
                     <DockPanel Grid.Row="0" Margin="0,0,0,12">
                         <Button DockPanel.Dock="Right"
+                                Style="{StaticResource FlatIconButtonStyle}"
                                 Command="{Binding RefreshTablesCommand}"
-                                ToolTip="Tải lại sơ đồ bàn"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Cursor="Hand"
-                                Padding="4">
+                                ToolTip="Tải lại sơ đồ bàn">
                             <TextBlock Text="&#xE72C;"
                                        FontFamily="Segoe MDL2 Assets"
                                        FontSize="14"
@@ -178,11 +202,11 @@
                                                 <Border x:Name="TableCardBorder"
                                                         CornerRadius="10"
                                                         Padding="12"
-                                                        BorderThickness="2"
-                                                        BorderBrush="Transparent">
+                                                        BorderThickness="2">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
                                                             <Setter Property="Background" Value="{StaticResource TableAvailableBrush}" />
+                                                            <Setter Property="BorderBrush" Value="Transparent" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Occupied">
                                                                     <Setter Property="Background" Value="{StaticResource TableOccupiedBrush}" />
@@ -288,7 +312,7 @@
 
                         <ComboBox Grid.Column="2"
                                   Style="{StaticResource SalesFlatComboBoxStyle}"
-                                  ItemsSource="{Binding Categories}"
+                                  ItemsSource="{Binding FilterCategories}"
                                   SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
                                   DisplayMemberPath="CategoryName"
                                   ToolTip="Lọc theo danh mục" />
@@ -526,10 +550,7 @@
                                                                Margin="0,0,8,0" />
 
                                                     <Button Grid.Column="1"
-                                                            Background="Transparent"
-                                                            BorderThickness="0"
-                                                            Cursor="Hand"
-                                                            Padding="4"
+                                                            Style="{StaticResource FlatIconButtonStyle}"
                                                             ToolTip="Xóa món khỏi đơn"
                                                             Command="{Binding DataContext.RemoveItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}">
@@ -687,13 +708,16 @@
                         <TextBlock Text="{Binding StatusMessage}"
                                    FontSize="12"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource StatusErrBrush}"
                                    TextWrapping="Wrap"
                                    Margin="0,0,0,8">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Visibility" Value="Visible" />
+                                    <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsErrorMessage}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding StatusMessage}" Value="{x:Null}">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>

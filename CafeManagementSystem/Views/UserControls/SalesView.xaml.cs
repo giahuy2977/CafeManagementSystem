@@ -1,10 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-
+using CafeManagementSystem.ViewModels;
 
 namespace CafeManagementSystem.Views.UserControls
 {
@@ -13,13 +9,18 @@ namespace CafeManagementSystem.Views.UserControls
     /// </summary>
     public partial class SalesView : UserControl
     {
-     
-
         public SalesView()
         {
             InitializeComponent();
+            Loaded += SalesView_Loaded;
         }
 
-       
+        private void SalesView_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is SalesViewModel vm)
+            {
+                vm.RefreshCatalogAndTables();
+            }
+        }
     }
 }
