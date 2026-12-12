@@ -1,6 +1,7 @@
 using System;
 using System.Windows.Input;
 using CafeManagementSystem.Helpers;
+using CafeManagementSystem.Models;
 using CafeManagementSystem.Services;
 using CafeManagementSystem.Views;
 using CafeManagementSystem.Views.UserControls;
@@ -104,6 +105,21 @@ namespace CafeManagementSystem.ViewModels
 
         public OwnerMainViewModel()
         {
+            // Khi chạy thử trực tiếp OwnerMainWindow qua StartupUri (trước khi ghép LoginWindow),
+            // tự khởi tạo phiên Chủ quán mặc định để các Service kiểm tra UserSession.IsOwner hoạt động được.
+            if (!UserSession.IsLoggedIn)
+            {
+                UserSession.StartSession(new Account
+                {
+                    AccountId = 1,
+                    Username = "owner",
+                    Email = "owner@cafepos.vn",
+                    DisplayName = "Trần Chủ Quán",
+                    Role = Account.RoleOwner,
+                    IsActive = true
+                });
+            }
+
             DisplayName = UserSession.IsLoggedIn && !string.IsNullOrWhiteSpace(UserSession.DisplayName) && UserSession.DisplayName != "Người dùng"
                 ? UserSession.DisplayName 
                 : "Trần Chủ Quán";

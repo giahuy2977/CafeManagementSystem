@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
+             xml:lang="vi-VN"
              d:DesignHeight="760" d:DesignWidth="1100"
              Background="{StaticResource AppBackgroundBrush}"
              FontFamily="Be Vietnam Pro, Segoe UI">
@@ -12,6 +13,8 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <!-- Tiêu đề + Bộ lọc ngày -->
+            <RowDefinition Height="Auto"/>
+            <!-- Banner lỗi nếu có -->
             <RowDefinition Height="Auto"/>
             <!-- 5 Thẻ KPI -->
             <RowDefinition Height="*"/>
@@ -23,7 +26,7 @@
         <!-- ================================================================ -->
         <Border Grid.Row="0"
                 Style="{StaticResource FlatCardBorderStyle}"
-                Margin="0,0,0,16"
+                Margin="0,0,0,12"
                 Padding="16,12">
             <DockPanel>
                 <!-- Tiêu đề bên trái -->
@@ -42,24 +45,86 @@
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <!-- Từ ngày -->
                     <TextBlock Text="Từ ngày:" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <DatePicker x:Name="DpFromDate" Width="130" Height="36" Style="{StaticResource ModernDatePicker}" Margin="0,0,12,0"/>
+                    <DatePicker x:Name="DpFromDate"
+                                SelectedDate="{Binding FromDate, Mode=TwoWay}"
+                                Width="125"
+                                Height="36"
+                                Style="{StaticResource ModernDatePicker}"
+                                Margin="0,0,10,0"/>
 
                     <!-- Đến ngày -->
                     <TextBlock Text="Đến ngày:" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <DatePicker x:Name="DpToDate" Width="130" Height="36" Style="{StaticResource ModernDatePicker}" Margin="0,0,12,0"/>
+                    <DatePicker x:Name="DpToDate"
+                                SelectedDate="{Binding ToDate, Mode=TwoWay}"
+                                Width="125"
+                                Height="36"
+                                Style="{StaticResource ModernDatePicker}"
+                                Margin="0,0,10,0"/>
 
                     <!-- Cụm nút nhanh -->
-                    <Button Content="Hôm nay" Width="80" Height="36" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0"/>
-                    <Button Content="Tháng này" Width="85" Height="36" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0"/>
-                    <Button Content="Lọc dữ liệu" Width="95" Height="36" Style="{StaticResource PrimaryButtonStyle}"/>
+                    <Button Content="Hôm nay"
+                            Command="{Binding FilterTodayCommand}"
+                            Width="76"
+                            Height="36"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,0,6,0"/>
+                    <Button Content="Tháng này"
+                            Command="{Binding FilterThisMonthCommand}"
+                            Width="84"
+                            Height="36"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="0,0,6,0"/>
+                    <Button Content="Lọc"
+                            Command="{Binding FilterCommand}"
+                            Width="64"
+                            Height="36"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Margin="0,0,6,0"/>
+                    <Button Content="Làm mới"
+                            Command="{Binding RefreshCommand}"
+                            Width="78"
+                            Height="36"
+                            Style="{StaticResource SecondaryButtonStyle}"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- ================================================================ -->
-        <!-- ROW 1: HÀNG 5 THẺ KPI PHẲNG                                      -->
+        <!-- ROW 1: BANNER THÔNG BÁO / LỖI (NẾU CÓ)                           -->
         <!-- ================================================================ -->
-        <UniformGrid Grid.Row="1" Columns="5" Margin="0,0,0,16">
+        <Border Grid.Row="1" CornerRadius="6" Padding="12,8" Margin="0,0,0,12">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasStatusMessage}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsErrorMessage}" Value="True">
+                            <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <TextBlock Text="{Binding StatusMessage}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsErrorMessage}" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </Border>
+
+        <!-- ================================================================ -->
+        <!-- ROW 2: HÀNG 5 THẺ KPI PHẲNG                                      -->
+        <!-- ================================================================ -->
+        <UniformGrid Grid.Row="2" Columns="5" Margin="0,0,0,16">
 
             <!-- KPI 1: TỔNG DOANH THU -->
             <Border Style="{StaticResource FlatCardBorderStyle}" Margin="0,0,8,0" Padding="14">
@@ -68,8 +133,27 @@
                         <TextBlock Text="Tổng Doanh Thu" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         <Path Data="{StaticResource IconTodayRevenue}" Fill="{StaticResource PrimaryBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Right"/>
                     </DockPanel>
-                    <TextBlock x:Name="TxtTotalRevenue" Text="15.850.000đ" FontSize="20" FontWeight="ExtraBold" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,0,4"/>
-                    <TextBlock Text="+12.5% so với kỳ trước" FontSize="11" Foreground="{StaticResource StatusOkBrush}"/>
+                    <TextBlock x:Name="TxtTotalRevenue"
+                               Text="{Binding TotalRevenueText, FallbackValue='0đ'}"
+                               FontSize="20"
+                               FontWeight="ExtraBold"
+                               Foreground="{StaticResource PrimaryBrush}"
+                               Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding RevenueGrowthText, FallbackValue='Chưa có doanh thu trong kỳ'}" FontSize="11">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRevenueGrowthPositive}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsRevenueGrowthNegative}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
             </Border>
 
@@ -80,8 +164,15 @@
                         <TextBlock Text="Lợi Nhuận Ước Tính" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         <Path Data="{StaticResource IconPeriodRevenue}" Fill="{StaticResource StatusOkBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Right"/>
                     </DockPanel>
-                    <TextBlock x:Name="TxtEstimatedProfit" Text="9.420.000đ" FontSize="20" FontWeight="ExtraBold" Foreground="{StaticResource StatusOkBrush}" Margin="0,0,0,4"/>
-                    <TextBlock Text="Doanh thu - Giá vốn món" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock x:Name="TxtEstimatedProfit"
+                               Text="{Binding EstimatedProfitText, FallbackValue='0đ'}"
+                               FontSize="20"
+                               FontWeight="ExtraBold"
+                               Foreground="{StaticResource StatusOkBrush}"
+                               Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding ProfitMarginText, FallbackValue='Doanh thu - Giá vốn món'}"
+                               FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}"/>
                 </StackPanel>
             </Border>
 
@@ -92,8 +183,15 @@
                         <TextBlock Text="Đơn Đã Thanh Toán" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         <Path Data="{StaticResource IconCompletedOrders}" Fill="{StaticResource AccentBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Right"/>
                     </DockPanel>
-                    <TextBlock x:Name="TxtCompletedOrders" Text="142 đơn" FontSize="20" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                    <TextBlock Text="100% đơn hợp lệ" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock x:Name="TxtCompletedOrders"
+                               Text="{Binding CompletedOrdersText, FallbackValue='0 đơn'}"
+                               FontSize="20"
+                               FontWeight="ExtraBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding CompletedOrdersSubText, FallbackValue='Đơn đã thanh toán trong kỳ'}"
+                               FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}"/>
                 </StackPanel>
             </Border>
 
@@ -104,8 +202,15 @@
                         <TextBlock Text="Giá Trị TB / Đơn" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                         <Path Data="{StaticResource IconMiniChart}" Fill="{StaticResource SecondaryBrush}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Right"/>
                     </DockPanel>
-                    <TextBlock x:Name="TxtAverageOrderValue" Text="111.600đ" FontSize="20" FontWeight="ExtraBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                    <TextBlock Text="Trung bình mỗi khách" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                    <TextBlock x:Name="TxtAverageOrderValue"
+                               Text="{Binding AverageOrderValueText, FallbackValue='0đ'}"
+                               FontSize="20"
+                               FontWeight="ExtraBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Margin="0,0,0,4"/>
+                    <TextBlock Text="{Binding AverageOrderSubText, FallbackValue='Trung bình mỗi đơn hoàn thành'}"
+                               FontSize="11"
+                               Foreground="{StaticResource TextSecondaryBrush}"/>
                 </StackPanel>
             </Border>
 
@@ -117,19 +222,30 @@
                         <TextBlock Text="&#xE80A;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Right"/>
                     </DockPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                        <TextBlock x:Name="TxtOccupiedTables" Text="5" FontSize="20" FontWeight="ExtraBold" Foreground="{StaticResource PrimaryBrush}"/>
-                        <TextBlock Text=" / 12 bàn" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Bottom" Margin="4,0,0,2"/>
+                        <TextBlock x:Name="TxtOccupiedTables"
+                                   Text="{Binding OccupiedTablesCount, FallbackValue='0'}"
+                                   FontSize="20"
+                                   FontWeight="ExtraBold"
+                                   Foreground="{StaticResource PrimaryBrush}"/>
+                        <TextBlock Text="{Binding TotalTablesText, FallbackValue=' / 0 bàn'}"
+                                   FontSize="15"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   VerticalAlignment="Bottom"
+                                   Margin="4,0,0,2"/>
                     </StackPanel>
-                    <TextBlock Text="41.6% công suất quán" FontSize="11" Foreground="{StaticResource StatusWarnBrush}"/>
+                    <TextBlock Text="{Binding OccupancyText, FallbackValue='0.0% công suất quán'}"
+                               FontSize="11"
+                               Foreground="{StaticResource StatusWarnBrush}"/>
                 </StackPanel>
             </Border>
 
         </UniformGrid>
 
         <!-- ================================================================ -->
-        <!-- ROW 2: BẢNG TOP MÓN BÁN CHẠY (6.5*) + NHÂN SỰ TRỰC CA (3.5*)      -->
+        <!-- ROW 3: BẢNG TOP MÓN BÁN CHẠY (6.5*) + NHÂN SỰ TRỰC CA (3.5*)      -->
         <!-- ================================================================ -->
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="6.5*"/>
                 <ColumnDefinition Width="16"/>
@@ -156,6 +272,7 @@
 
                     <DataGrid Grid.Row="1"
                               x:Name="DgTopSellingProducts"
+                              ItemsSource="{Binding TopSellingProducts}"
                               AutoGenerateColumns="False"
                               CanUserAddRows="False"
                               IsReadOnly="True"
@@ -182,28 +299,61 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0"
-                               Text="Nhân Sự Đang Trong Ca"
-                               FontSize="16"
-                               FontWeight="Bold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
-                               Margin="0,0,0,12"/>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                        <Border DockPanel.Dock="Right"
+                                Background="{StaticResource TintBrush}"
+                                CornerRadius="6"
+                                Padding="8,3"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ActiveStaffSummaryText, FallbackValue='0 đang trực'}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource PrimaryBrush}"/>
+                        </Border>
+                        <TextBlock Text="Nhân Sự Trực Ca Hôm Nay"
+                                   FontSize="16"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center"/>
+                    </DockPanel>
 
                     <DataGrid Grid.Row="1"
                               x:Name="DgStaffOnDuty"
+                              ItemsSource="{Binding StaffOnDuty}"
                               AutoGenerateColumns="False"
                               CanUserAddRows="False"
                               IsReadOnly="True"
                               Style="{StaticResource FlatDataGridStyle}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Nhân Viên" Binding="{Binding StaffName}" Width="1.5*"/>
-                            <DataGridTextColumn Header="Ca Trực" Binding="{Binding ShiftName}" Width="1*"/>
-                            <DataGridTextColumn Header="Vào Ca" Binding="{Binding CheckInTime}" Width="1*"/>
+                            <DataGridTextColumn Header="Ca Trực" Binding="{Binding ShiftName}" Width="1.1*"/>
+                            <DataGridTextColumn Header="Vào Ca" Binding="{Binding CheckInTimeText}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" ElementStyle="{StaticResource CenterCellTextStyle}" Width="0.8*"/>
                             <DataGridTemplateColumn Header="Trạng Thái" Width="1.2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource StatusOkBgBrush}" CornerRadius="4" Padding="6,2" HorizontalAlignment="Center">
-                                            <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource StatusOkBrush}"/>
+                                        <Border CornerRadius="6" Padding="6,2" HorizontalAlignment="Center">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource StatusInfoBgBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Status}" Value="Đang trong ca">
+                                                            <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{StaticResource StatusInfoBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Status}" Value="Đang trong ca">
+                                                                <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
