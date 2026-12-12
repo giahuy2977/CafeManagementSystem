@@ -10,7 +10,7 @@ namespace CafeManagementSystem.Helpers
         public static Account? CurrentAccount
         {
             get => _currentAccount;
-            set
+            private set
             {
                 _currentAccount = value;
                 SessionChanged?.Invoke();
@@ -26,7 +26,24 @@ namespace CafeManagementSystem.Helpers
 
         public static void StartSession(Account account)
         {
+            ArgumentNullException.ThrowIfNull(account);
             CurrentAccount = account;
+        }
+
+        public static void UpdateCurrentAccount(Account updated)
+        {
+            if (updated == null || _currentAccount == null || _currentAccount.AccountId != updated.AccountId)
+            {
+                return;
+            }
+
+            _currentAccount.DisplayName = updated.DisplayName;
+            _currentAccount.Email = updated.Email;
+            _currentAccount.Phone = updated.Phone;
+            _currentAccount.HourlyRate = updated.HourlyRate;
+            _currentAccount.Role = updated.Role;
+            _currentAccount.IsActive = updated.IsActive;
+            SessionChanged?.Invoke();
         }
 
         public static void ClearSession()

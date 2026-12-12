@@ -8,7 +8,7 @@
              Background="{StaticResource AppBackgroundBrush}"
              FontFamily="Be Vietnam Pro, Segoe UI">
 
-    <Grid Margin="20">
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <!-- Tiêu đề -->
@@ -34,7 +34,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="6.5*"/>
                 <ColumnDefinition Width="16"/>
-                <ColumnDefinition Width="3.5*"/>
+                <ColumnDefinition Width="3.5*" MinWidth="270"/>
             </Grid.ColumnDefinitions>
 
             <!-- ============================================================ -->
@@ -72,10 +72,10 @@
                         <!-- Lọc trạng thái -->
                         <ComboBox x:Name="CmbStatusFilter"
                                   Grid.Column="1"
-                                  Width="130"
-                                  Height="36"
+                                  MinWidth="165"
+                                  Height="38"
+                                  Style="{StaticResource SharedFlatComboBoxStyle}"
                                   SelectedIndex="{Binding SelectedStatusFilterIndex}"
-                                  VerticalContentAlignment="Center"
                                   Margin="0,0,8,0">
                             <ComboBoxItem Content="Tất cả trạng thái"/>
                             <ComboBoxItem Content="Đang hoạt động"/>
@@ -85,8 +85,8 @@
                         <!-- Nút Tìm kiếm -->
                         <Button Grid.Column="2"
                                 Content="Tìm kiếm"
-                                Width="90"
-                                Height="36"
+                                MinWidth="96"
+                                Height="38"
                                 Command="{Binding SearchCommand}"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Margin="0,0,6,0"/>
@@ -94,8 +94,8 @@
                         <!-- Nút Làm mới -->
                         <Button Grid.Column="3"
                                 Content="Làm mới"
-                                Width="85"
-                                Height="36"
+                                MinWidth="92"
+                                Height="38"
                                 Command="{Binding RefreshCommand}"
                                 Style="{StaticResource SecondaryButtonStyle}"/>
                     </Grid>
@@ -111,13 +111,13 @@
                               SelectionMode="Single"
                               Style="{StaticResource FlatDataGridStyle}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Mã NV" Binding="{Binding StaffCode}" Width="70"/>
-                            <DataGridTextColumn Header="Họ và Tên" Binding="{Binding DisplayName}" Width="1.8*"/>
-                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="1.8*"/>
-                            <DataGridTextColumn Header="Số Điện Thoại" Binding="{Binding Phone}" Width="1.2*"/>
-                            <DataGridTextColumn Header="Vai Trò" Binding="{Binding Role}" Width="1*"/>
-                            <DataGridTextColumn Header="Lương/Giờ" Binding="{Binding HourlyRate, StringFormat={}{0:N0}đ/h}" HeaderStyle="{StaticResource RightColumnHeaderStyle}" ElementStyle="{StaticResource RightCellTextStyle}" Width="1.2*"/>
-                            <DataGridTemplateColumn Header="Trạng Thái" Width="1.2*">
+                            <DataGridTextColumn Header="Mã NV" Binding="{Binding StaffCode}" ElementStyle="{StaticResource CenterCellTextStyle}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" Width="72"/>
+                            <DataGridTextColumn Header="Họ và Tên" Binding="{Binding DisplayName}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.6*"/>
+                            <DataGridTextColumn Header="Email" Binding="{Binding Email}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.7*"/>
+                            <DataGridTextColumn Header="SĐT" Binding="{Binding Phone}" ElementStyle="{StaticResource TrimmedCellTextStyle}" Width="1.15*"/>
+                            <DataGridTextColumn Header="Vai Trò" Binding="{Binding Role}" ElementStyle="{StaticResource CenterCellTextStyle}" HeaderStyle="{StaticResource CenterColumnHeaderStyle}" Width="0.85*"/>
+                            <DataGridTextColumn Header="Lương/Giờ" Binding="{Binding HourlyRate, StringFormat={}{0:N0}đ/h}" HeaderStyle="{StaticResource RightColumnHeaderStyle}" ElementStyle="{StaticResource RightCellTextStyle}" Width="1.25*"/>
+                            <DataGridTemplateColumn Header="Trạng Thái" Width="1.35*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border CornerRadius="6" Padding="8,3" HorizontalAlignment="Center">
@@ -157,8 +157,10 @@
             <!-- ============================================================ -->
             <Border Grid.Column="2"
                     Style="{StaticResource FlatCardBorderStyle}"
-                    Padding="18">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    Padding="16,16,6,16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,0,10,0">
                     <StackPanel>
                         <TextBlock Text="HỒ SƠ NHÂN VIÊN"
                                    FontSize="16"
@@ -194,13 +196,21 @@
 
                         <!-- Vai trò -->
                         <TextBlock Text="Vai trò hệ thống" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="FormRoleCmb" Height="36" SelectedIndex="{Binding FormRoleIndex}" VerticalContentAlignment="Center" Margin="0,0,0,10">
+                        <ComboBox x:Name="FormRoleCmb" Style="{StaticResource SharedFlatComboBoxStyle}" Height="38" SelectedIndex="{Binding FormRoleIndex}" Margin="0,0,0,10">
                             <ComboBoxItem Content="Staff (Nhân viên)"/>
                             <ComboBoxItem Content="Owner (Chủ quán)"/>
                         </ComboBox>
 
                         <!-- Trạng thái hoạt động -->
-                        <CheckBox x:Name="FormIsActiveChk" Content="Tài khoản đang hoạt động (Cho phép đăng nhập)" IsChecked="{Binding FormIsActive}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,16"/>
+                        <CheckBox x:Name="FormIsActiveChk"
+                                  IsChecked="{Binding FormIsActive}"
+                                  FontWeight="SemiBold"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  VerticalContentAlignment="Top"
+                                  Margin="0,2,0,16">
+                            <TextBlock Text="Tài khoản đang hoạt động (Cho phép đăng nhập)"
+                                       TextWrapping="Wrap"/>
+                        </CheckBox>
 
                         <!-- Cụm nút hành động -->
                         <Grid Margin="0,0,0,8">

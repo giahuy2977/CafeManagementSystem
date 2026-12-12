@@ -149,6 +149,28 @@ BEGIN
 END;
 GO
 
+-- 9. Ràng buộc & Index tối ưu truy vấn (chống Check-in trùng đồng thời + tăng tốc Dashboard/Phân ca)
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_Attendance_OpenPerAccount' AND object_id = OBJECT_ID(N'dbo.Attendance'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Attendance_OpenPerAccount
+    ON dbo.Attendance (AccountId)
+    WHERE CheckOutTime IS NULL;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Orders_PaidAt' AND object_id = OBJECT_ID(N'dbo.Orders'))
+    CREATE NONCLUSTERED INDEX IX_Orders_PaidAt
+    ON dbo.Orders (Status, PaidAt) INCLUDE (TotalAmount);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Attendance_Account_CheckIn' AND object_id = OBJECT_ID(N'dbo.Attendance'))
+    CREATE NONCLUSTERED INDEX IX_Attendance_Account_CheckIn
+    ON dbo.Attendance (AccountId, CheckInTime DESC);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_WorkShift_Account_Date' AND object_id = OBJECT_ID(N'dbo.WorkShift'))
+    CREATE NONCLUSTERED INDEX IX_WorkShift_Account_Date
+    ON dbo.WorkShift (AccountId, ShiftDate, StartTime);
+GO
+
 -- ============================================================================
 -- PHẦN 2: DỮ LIỆU MẪU (SEED DATA) ĐỂ CHẠY THỬ NGAY
 -- ============================================================================

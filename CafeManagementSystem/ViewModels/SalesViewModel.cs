@@ -39,6 +39,12 @@ namespace CafeManagementSystem.ViewModels
         public ObservableCollection<Product> FilteredProducts { get; } = new();
         public ObservableCollection<OrderDetail> CurrentOrderDetails { get; } = new();
 
+        public bool HasNoOrderItems => CurrentOrderDetails.Count == 0;
+
+        public string EmptyOrderPromptText => SelectedTable == null
+            ? "Chọn một bàn ở Sơ Đồ Bàn bên trái để bắt đầu gọi món."
+            : $"{SelectedTable.TableName} chưa có món nào.\nHãy chọn món ở Thực Đơn giữa để thêm vào đơn.";
+
         public CoffeeTable? SelectedTable
         {
             get => _selectedTable;
@@ -46,6 +52,7 @@ namespace CafeManagementSystem.ViewModels
             {
                 if (SetProperty(ref _selectedTable, value))
                 {
+                    OnPropertyChanged(nameof(EmptyOrderPromptText));
                     CommandManager.InvalidateRequerySuggested();
                 }
             }
@@ -289,6 +296,8 @@ namespace CafeManagementSystem.ViewModels
                 }
             }
 
+            OnPropertyChanged(nameof(HasNoOrderItems));
+            OnPropertyChanged(nameof(EmptyOrderPromptText));
             CommandManager.InvalidateRequerySuggested();
         }
 
@@ -453,6 +462,8 @@ namespace CafeManagementSystem.ViewModels
                 _orderService.CancelOrder(CurrentOrder.OrderId, tableId);
                 CurrentOrder = null;
                 CurrentOrderDetails.Clear();
+                OnPropertyChanged(nameof(HasNoOrderItems));
+                OnPropertyChanged(nameof(EmptyOrderPromptText));
                 ReloadTables(tableId);
 
                 SetStatusMessage($"Đã hủy đơn #{orderCode} và trả {SelectedTable?.TableName} về trạng thái Available.", isError: false);
@@ -529,6 +540,8 @@ namespace CafeManagementSystem.ViewModels
         {
             CurrentOrder = null;
             CurrentOrderDetails.Clear();
+            OnPropertyChanged(nameof(HasNoOrderItems));
+            OnPropertyChanged(nameof(EmptyOrderPromptText));
             ReloadTables(tableId);
             SetStatusMessage($"Thanh toán thành công hóa đơn #{orderCode}. {tableName} đã trở về trạng thái Available.", isError: false);
             CommandManager.InvalidateRequerySuggested();
@@ -542,20 +555,14 @@ namespace CafeManagementSystem.ViewModels
             {
                 CurrentOrderDetails.Add(detail);
             }
+
+            OnPropertyChanged(nameof(HasNoOrderItems));
+            OnPropertyChanged(nameof(EmptyOrderPromptText));
         }
 
         private static bool TryParseMoney(string? raw, out decimal value)
         {
-            value = 0m;
-            if (string.IsNullOrWhiteSpace(raw)) return true;
-
-            string cleaned = raw.Trim()
-                .Replace(".", string.Empty)
-                .Replace(",", string.Empty)
-                .Replace("đ", string.Empty, StringComparison.OrdinalIgnoreCase)
-                .Replace(" ", string.Empty);
-
-            return decimal.TryParse(cleaned, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+            return MoneyHelper.TryParseMoney(raw, out value, allowEmptyAsZero: true);
         }
 
         private void SetStatusMessage(string message, bool isError)

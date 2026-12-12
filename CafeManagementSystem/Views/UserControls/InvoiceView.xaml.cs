@@ -1,11 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-
-
+﻿using System.Windows.Controls;
+using CafeManagementSystem.ViewModels;
 
 namespace CafeManagementSystem.Views.UserControls
 {
@@ -14,13 +8,17 @@ namespace CafeManagementSystem.Views.UserControls
     /// </summary>
     public partial class InvoiceView : UserControl
     {
-       
-
         public InvoiceView()
         {
             InitializeComponent();
-        
-        }
 
+            Loaded += (_, _) =>
+            {
+                if (DataContext is InvoiceViewModel vm)
+                {
+                    vm.LoadData();
+                }
+            };
+        }
     }
 }

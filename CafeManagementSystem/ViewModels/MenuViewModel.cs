@@ -16,11 +16,12 @@ namespace CafeManagementSystem.ViewModels
     /// ViewModel điều khiển màn hình Quản lý Thực đơn (MenuView).
     /// Tự động khóa Inline Panel khi là Staff (IsOwner = false) và hỗ trợ toàn quyền CRUD + xóa mềm cho Owner.
     /// </summary>
-    public class MenuViewModel : BaseViewModel
+    public class MenuViewModel : BaseViewModel, IDisposable
     {
         private readonly CategoryService _categoryService;
         private readonly ProductService _productService;
         private readonly List<Product> _allProducts = new();
+        private bool _disposed;
 
         private Product? _selectedProduct;
         private Category? _selectedCategoryFilter;
@@ -28,7 +29,7 @@ namespace CafeManagementSystem.ViewModels
 
         // Các trường nhập liệu trên Inline Panel
         private string _productName = string.Empty;
-        private int _selectedCategoryId;
+        private int? _selectedCategoryId;
         private string _price = "0";
         private string _costPrice = "0";
         private bool _isAvailable = true;
@@ -41,6 +42,7 @@ namespace CafeManagementSystem.ViewModels
         public ObservableCollection<Product> Products { get; } = new();
 
         public bool IsOwner => UserSession.IsOwner;
+        public bool HasNoProducts => Products.Count == 0;
 
         public Product? SelectedProduct
         {
@@ -85,7 +87,7 @@ namespace CafeManagementSystem.ViewModels
             set => SetProperty(ref _productName, value);
         }
 
-        public int SelectedCategoryId
+        public int? SelectedCategoryId
         {
             get => _selectedCategoryId;
             set => SetProperty(ref _selectedCategoryId, value);
@@ -170,6 +172,7 @@ namespace CafeManagementSystem.ViewModels
             try
             {
                 int? previousFilterCatId = SelectedCategoryFilter?.CategoryId;
+                int? previousFormCatId = _selectedCategoryId;
                 int? previousProductId = SelectedProduct?.ProductId;
 
                 List<Category> activeCategories = _categoryService.GetAllActive();
@@ -190,10 +193,11 @@ namespace CafeManagementSystem.ViewModels
                     : allOption;
                 OnPropertyChanged(nameof(SelectedCategoryFilter));
 
-                if (SelectedCategoryId <= 0 && Categories.Count > 0)
-                {
-                    SelectedCategoryId = Categories[0].CategoryId;
-                }
+                int? restoredCatId = previousFormCatId.HasValue && Categories.Any(c => c.CategoryId == previousFormCatId.Value)
+                    ? previousFormCatId.Value
+                    : Categories.FirstOrDefault()?.CategoryId;
+                _selectedCategoryId = restoredCatId;
+                OnPropertyChanged(nameof(SelectedCategoryId));
 
                 _allProducts.Clear();
                 _allProducts.AddRange(_productService.GetAllActive());
@@ -236,6 +240,8 @@ namespace CafeManagementSystem.ViewModels
             {
                 Products.Add(item);
             }
+
+            OnPropertyChanged(nameof(HasNoProducts));
         }
 
         private void PopulateFormFromSelection(Product? product)
@@ -243,7 +249,7 @@ namespace CafeManagementSystem.ViewModels
             if (product == null)
             {
                 ProductName = string.Empty;
-                SelectedCategoryId = Categories.FirstOrDefault()?.CategoryId ?? 0;
+                SelectedCategoryId = Categories.FirstOrDefault()?.CategoryId;
                 Price = "0";
                 CostPrice = "0";
                 IsAvailable = true;
@@ -302,7 +308,7 @@ namespace CafeManagementSystem.ViewModels
                 var updated = new Product
                 {
                     ProductId = SelectedProduct.ProductId,
-                    CategoryId = SelectedCategoryId,
+                    CategoryId = SelectedCategoryId ?? 0,
                     ProductName = ProductName,
                     Price = parsedPrice,
                     CostPrice = parsedCostPrice,
@@ -361,7 +367,7 @@ namespace CafeManagementSystem.ViewModels
 
                 var product = new Product
                 {
-                    CategoryId = SelectedCategoryId,
+                    CategoryId = SelectedCategoryId ?? 0,
                     ProductName = ProductName,
                     Price = parsedPrice,
                     CostPrice = parsedCostPrice,
@@ -526,16 +532,14 @@ namespace CafeManagementSystem.ViewModels
 
         private static bool TryParseMoney(string? raw, out decimal value)
         {
-            value = 0m;
-            if (string.IsNullOrWhiteSpace(raw)) return false;
+            return MoneyHelper.TryParseMoney(raw, out value, allowEmptyAsZero: false);
+        }
 
-            string cleaned = raw.Trim()
-                .Replace(".", string.Empty)
-                .Replace(",", string.Empty)
-                .Replace("đ", string.Empty, StringComparison.OrdinalIgnoreCase)
-                .Replace(" ", string.Empty);
-
-            return decimal.TryParse(cleaned, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            UserSession.SessionChanged -= OnSessionChanged;
         }
 
         private void SetStatusMessage(string message, bool isError)

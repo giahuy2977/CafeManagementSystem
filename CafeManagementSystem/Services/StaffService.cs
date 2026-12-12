@@ -113,11 +113,20 @@ namespace CafeManagementSystem.Services
                 throw new InvalidOperationException("Email này đã được sử dụng bởi tài khoản khác.");
             }
 
+            string normalizedRole = NormalizeRole(account.Role);
+
             if (UserSession.CurrentAccount != null &&
-                UserSession.CurrentAccount.AccountId == account.AccountId &&
-                !account.IsActive)
+                UserSession.CurrentAccount.AccountId == account.AccountId)
             {
-                throw new InvalidOperationException("Không thể tự khóa tài khoản đang đăng nhập.");
+                if (!account.IsActive)
+                {
+                    throw new InvalidOperationException("Không thể tự khóa tài khoản đang đăng nhập.");
+                }
+
+                if (normalizedRole != Account.RoleOwner)
+                {
+                    throw new InvalidOperationException("Không thể tự hạ vai trò tài khoản Chủ quán đang đăng nhập.");
+                }
             }
 
             var updatedAccount = new Account
@@ -127,13 +136,18 @@ namespace CafeManagementSystem.Services
                 DisplayName = account.DisplayName.Trim(),
                 Phone = string.IsNullOrWhiteSpace(account.Phone) ? null : account.Phone.Trim(),
                 HourlyRate = account.HourlyRate,
-                Role = NormalizeRole(account.Role),
+                Role = normalizedRole,
                 IsActive = account.IsActive
             };
 
             if (!_accountDao.UpdateStaff(updatedAccount))
             {
                 throw new InvalidOperationException("Không thể cập nhật thông tin nhân viên.");
+            }
+
+            if (UserSession.CurrentAccount != null && UserSession.CurrentAccount.AccountId == account.AccountId)
+            {
+                UserSession.UpdateCurrentAccount(updatedAccount);
             }
 
             if (!string.IsNullOrEmpty(newPlainPassword))

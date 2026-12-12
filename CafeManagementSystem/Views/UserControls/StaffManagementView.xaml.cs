@@ -13,6 +13,13 @@ namespace CafeManagementSystem.Views.UserControls
         {
             InitializeComponent();
             DataContextChanged += StaffManagementView_DataContextChanged;
+            Loaded += (_, _) =>
+            {
+                if (DataContext is StaffManagementViewModel vm)
+                {
+                    vm.LoadData();
+                }
+            };
         }
 
         private void StaffManagementView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

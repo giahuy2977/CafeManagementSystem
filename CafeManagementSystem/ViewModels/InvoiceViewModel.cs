@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
-using CafeManagementSystem.Data;
 using CafeManagementSystem.Helpers;
 using CafeManagementSystem.Models;
+using CafeManagementSystem.Services;
 using CafeManagementSystem.Views.Dialogs;
 
 namespace CafeManagementSystem.ViewModels
@@ -21,29 +22,44 @@ namespace CafeManagementSystem.ViewModels
     }
 
     /// <summary>
-    /// ViewModel điều khiển màn hình Tra cứu hóa đơn (InvoiceView).
+    /// Mục chọn trạng thái hóa đơn tiếng Việt cho ComboBox lọc trên InvoiceView.
+    /// </summary>
+    public class OrderStatusFilterOption
+    {
+        public string Value { get; init; } = "All";
+        public string Label { get; init; } = string.Empty;
+
+        public override string ToString() => Label;
+    }
+
+    /// <summary>
+    /// ViewModel điều khiển màn hình Tra cứu hóa đơn (InvoiceView) — tuân thủ kiến trúc 5 tầng qua OrderService &amp; CoffeeTableService.
     /// </summary>
     public class InvoiceViewModel : BaseViewModel
     {
-        private readonly OrderDao _orderDao;
-        private readonly CoffeeTableDao _coffeeTableDao;
+        private readonly OrderService _orderService;
+        private readonly CoffeeTableService _coffeeTableService;
 
         private string _searchOrderId = string.Empty;
         private DateTime? _fromDate;
         private DateTime? _toDate;
         private TableFilterOption? _selectedTable;
-        private string _selectedStatus = "All";
+        private OrderStatusFilterOption? _selectedStatus;
+        private string _statusMessage = string.Empty;
+        private bool _isErrorMessage;
 
         public ObservableCollection<TableFilterOption> TableFilters { get; } = new();
-        public ObservableCollection<string> StatusFilters { get; } = new()
+        public ObservableCollection<OrderStatusFilterOption> StatusFilters { get; } = new()
         {
-            "All",
-            Order.StatusCompleted,
-            Order.StatusPending,
-            Order.StatusCancelled
+            new OrderStatusFilterOption { Value = "All", Label = "Tất cả trạng thái" },
+            new OrderStatusFilterOption { Value = Order.StatusCompleted, Label = "Đã thanh toán" },
+            new OrderStatusFilterOption { Value = Order.StatusPending, Label = "Đang phục vụ" },
+            new OrderStatusFilterOption { Value = Order.StatusCancelled, Label = "Đã hủy" }
         };
 
         public ObservableCollection<Order> Invoices { get; } = new();
+
+        public bool HasNoInvoices => Invoices.Count == 0;
 
         public string SearchOrderId
         {
@@ -69,42 +85,72 @@ namespace CafeManagementSystem.ViewModels
             set => SetProperty(ref _selectedTable, value);
         }
 
-        public string SelectedStatus
+        public OrderStatusFilterOption? SelectedStatus
         {
             get => _selectedStatus;
             set => SetProperty(ref _selectedStatus, value);
         }
 
+        public string StatusMessage
+        {
+            get => _statusMessage;
+            set
+            {
+                if (SetProperty(ref _statusMessage, value))
+                {
+                    OnPropertyChanged(nameof(HasStatusMessage));
+                }
+            }
+        }
+
+        public bool IsErrorMessage
+        {
+            get => _isErrorMessage;
+            set => SetProperty(ref _isErrorMessage, value);
+        }
+
+        public bool HasStatusMessage => !string.IsNullOrWhiteSpace(StatusMessage);
+
         public ICommand SearchCommand { get; }
         public ICommand ResetCommand { get; }
         public ICommand ViewDetailCommand { get; }
 
-        public InvoiceViewModel() : this(new OrderDao(), new CoffeeTableDao())
+        public InvoiceViewModel()
+            : this(new OrderService(), new CoffeeTableService())
         {
         }
 
-        public InvoiceViewModel(OrderDao orderDao, CoffeeTableDao coffeeTableDao)
+        public InvoiceViewModel(OrderService orderService, CoffeeTableService coffeeTableService)
         {
-            _orderDao = orderDao;
-            _coffeeTableDao = coffeeTableDao;
+            _orderService = orderService;
+            _coffeeTableService = coffeeTableService;
+
+            _selectedStatus = StatusFilters[0];
 
             SearchCommand = new RelayCommand(ExecuteSearch);
             ResetCommand = new RelayCommand(ExecuteReset);
             ViewDetailCommand = new RelayCommand(ExecuteViewDetail);
 
+            LoadData();
+        }
+
+        public void LoadData()
+        {
             LoadTableFilters();
             ExecuteSearch();
         }
 
         private void LoadTableFilters()
         {
+            int? previousTableId = SelectedTable?.TableId;
+
             TableFilters.Clear();
-            var allOption = new TableFilterOption { TableId = null, TableName = "All Tables" };
+            var allOption = new TableFilterOption { TableId = null, TableName = "Tất cả bàn" };
             TableFilters.Add(allOption);
 
             try
             {
-                foreach (CoffeeTable table in _coffeeTableDao.GetAllActive())
+                foreach (CoffeeTable table in _coffeeTableService.GetAllActive())
                 {
                     TableFilters.Add(new TableFilterOption
                     {
@@ -115,50 +161,39 @@ namespace CafeManagementSystem.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Không thể tải danh sách bàn: {ex.Message}",
-                    "Cảnh báo",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                SetStatusMessage($"Không thể tải danh sách bàn: {ex.Message}", isError: true);
             }
 
-            SelectedTable = allOption;
+            SelectedTable = TableFilters.FirstOrDefault(t => t.TableId == previousTableId) ?? allOption;
         }
 
         private void ExecuteSearch()
         {
+            ClearStatusMessage();
             try
             {
-                if (FromDate.HasValue && ToDate.HasValue && FromDate.Value.Date > ToDate.Value.Date)
-                {
-                    MessageBox.Show(
-                        "Ngày bắt đầu không được lớn hơn ngày kết thúc.",
-                        "Bộ lọc không hợp lệ",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
-                    return;
-                }
-
-                var results = _orderDao.SearchOrders(
+                var results = _orderService.SearchOrders(
                     orderCode: SearchOrderId,
                     fromDate: FromDate,
                     toDate: ToDate,
                     tableId: SelectedTable?.TableId,
-                    status: SelectedStatus);
+                    status: SelectedStatus?.Value);
 
                 Invoices.Clear();
                 foreach (Order order in results)
                 {
                     Invoices.Add(order);
                 }
+
+                OnPropertyChanged(nameof(HasNoInvoices));
+            }
+            catch (ArgumentException ex)
+            {
+                SetStatusMessage(ex.Message, isError: true);
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    $"Không thể tra cứu hóa đơn: {ex.Message}",
-                    "Lỗi tra cứu",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                SetStatusMessage($"Không thể tra cứu hóa đơn: {ex.Message}", isError: true);
             }
         }
 
@@ -168,7 +203,7 @@ namespace CafeManagementSystem.ViewModels
             FromDate = null;
             ToDate = null;
             SelectedTable = TableFilters.Count > 0 ? TableFilters[0] : null;
-            SelectedStatus = "All";
+            SelectedStatus = StatusFilters[0];
             ExecuteSearch();
         }
 
@@ -181,11 +216,31 @@ namespace CafeManagementSystem.ViewModels
 
             var dialog = new InvoiceDetailDialog
             {
-                DataContext = new InvoiceDetailViewModel(order),
-                Owner = Application.Current?.MainWindow
+                DataContext = new InvoiceDetailViewModel(order, _orderService)
             };
 
+            Window? ownerWindow = Application.Current?.Windows
+                .OfType<Window>()
+                .FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+
+            if (ownerWindow != null && !ReferenceEquals(ownerWindow, dialog))
+            {
+                dialog.Owner = ownerWindow;
+            }
+
             dialog.ShowDialog();
+        }
+
+        private void SetStatusMessage(string message, bool isError)
+        {
+            IsErrorMessage = isError;
+            StatusMessage = message;
+        }
+
+        private void ClearStatusMessage()
+        {
+            IsErrorMessage = false;
+            StatusMessage = string.Empty;
         }
     }
 }

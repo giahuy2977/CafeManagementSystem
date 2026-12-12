@@ -14,9 +14,10 @@ namespace CafeManagementSystem.ViewModels
     /// ViewModel điều khiển màn hình Tổng quan & Báo cáo Chủ quán (OwnerDashboardView).
     /// Thuộc trách nhiệm của Gia Huy (Bước 4: 07–09/12)
     /// </summary>
-    public class OwnerDashboardViewModel : BaseViewModel
+    public class OwnerDashboardViewModel : BaseViewModel, IDisposable
     {
         private readonly OwnerDashboardService _dashboardService;
+        private bool _disposed;
 
         private DateTime _fromDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         private DateTime _toDate = DateTime.Today;
@@ -45,6 +46,9 @@ namespace CafeManagementSystem.ViewModels
 
         public ObservableCollection<TopProductReportItem> TopSellingProducts { get; } = new();
         public ObservableCollection<Attendance> StaffOnDuty { get; } = new();
+
+        public bool HasNoTopProducts => TopSellingProducts.Count == 0;
+        public bool HasNoStaffOnDuty => StaffOnDuty.Count == 0;
 
         public DateTime FromDate
         {
@@ -260,8 +264,11 @@ namespace CafeManagementSystem.ViewModels
 
                 int currentlyWorking = activeStaff.Count(a => !a.CheckOutTime.HasValue);
                 ActiveStaffSummaryText = activeStaff.Count > 0
-                    ? $"{currentlyWorking} đang trực / {activeStaff.Count} lượt hôm nay"
-                    : "Chưa có lượt chấm công hôm nay";
+                    ? $"{currentlyWorking} đang trực / {activeStaff.Count} lượt"
+                    : "0 lượt hôm nay";
+
+                OnPropertyChanged(nameof(HasNoTopProducts));
+                OnPropertyChanged(nameof(HasNoStaffOnDuty));
             }
             catch (Exception ex) when (ex is UnauthorizedAccessException || ex is ArgumentException)
             {
@@ -334,6 +341,15 @@ namespace CafeManagementSystem.ViewModels
             TopSellingProducts.Clear();
             StaffOnDuty.Clear();
             ActiveStaffSummaryText = "0 đang trực";
+            OnPropertyChanged(nameof(HasNoTopProducts));
+            OnPropertyChanged(nameof(HasNoStaffOnDuty));
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            UserSession.SessionChanged -= LoadData;
         }
 
         private void SetStatusMessage(string message, bool isError)

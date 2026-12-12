@@ -1,19 +1,17 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.Windows;
-using System.Windows.Input;
-using CafeManagementSystem.Data;
-using CafeManagementSystem.Helpers;
 using CafeManagementSystem.Models;
+using CafeManagementSystem.Services;
 
 namespace CafeManagementSystem.ViewModels
 {
     /// <summary>
-    /// ViewModel điều khiển hộp thoại Chi tiết hóa đơn (InvoiceDetailDialog).
+    /// ViewModel điều khiển hộp thoại Chi tiết hóa đơn (InvoiceDetailDialog) — đi qua OrderService theo chuẩn 5 tầng.
     /// </summary>
     public class InvoiceDetailViewModel : BaseViewModel
     {
-        private readonly OrderDetailDao _orderDetailDao;
+        private readonly OrderService _orderService;
 
         private string _orderCode = string.Empty;
         private string _status = Order.StatusCompleted;
@@ -53,19 +51,17 @@ namespace CafeManagementSystem.ViewModels
             set => SetProperty(ref _totalAmount, value);
         }
 
-        public ICommand CloseDialogCommand { get; }
-
-        public InvoiceDetailViewModel() : this(new OrderDetailDao())
+        public InvoiceDetailViewModel() : this(new OrderService())
         {
         }
 
-        public InvoiceDetailViewModel(OrderDetailDao orderDetailDao)
+        public InvoiceDetailViewModel(OrderService orderService)
         {
-            _orderDetailDao = orderDetailDao;
-            CloseDialogCommand = new RelayCommand(() => { });
+            _orderService = orderService;
         }
 
-        public InvoiceDetailViewModel(Order order) : this()
+        public InvoiceDetailViewModel(Order order, OrderService? orderService = null)
+            : this(orderService ?? new OrderService())
         {
             LoadOrder(order);
         }
@@ -82,7 +78,7 @@ namespace CafeManagementSystem.ViewModels
 
             try
             {
-                var details = _orderDetailDao.GetOrderDetails(order.OrderId);
+                var details = _orderService.GetOrderDetails(order.OrderId);
                 OrderDetails.Clear();
                 foreach (OrderDetail detail in details)
                 {

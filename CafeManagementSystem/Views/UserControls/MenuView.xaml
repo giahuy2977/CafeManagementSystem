@@ -9,24 +9,13 @@
              FontFamily="Be Vietnam Pro, Segoe UI">
 
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
         <!-- Style chữ tiền tệ căn phải cho cột Giá bán -->
         <Style x:Key="RightCurrencyCellTextStyle"
                TargetType="TextBlock"
                BasedOn="{StaticResource CurrencyColumnTextStyle}">
             <Setter Property="HorizontalAlignment" Value="Right" />
-        </Style>
-
-        <!-- Style ComboBox phẳng đồng bộ FlatTextBoxStyle -->
-        <Style x:Key="FlatComboBoxStyle" TargetType="ComboBox">
-            <Setter Property="Height" Value="38" />
-            <Setter Property="FontFamily" Value="Be Vietnam Pro, Segoe UI" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-            <Setter Property="Background" Value="{StaticResource SurfaceCardBrush}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDefault}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
     </UserControl.Resources>
 
@@ -157,7 +146,7 @@
 
                         <!-- Bộ lọc danh mục -->
                         <ComboBox Grid.Column="2"
-                                  Style="{StaticResource FlatComboBoxStyle}"
+                                  Style="{StaticResource SharedFlatComboBoxStyle}"
                                   ItemsSource="{Binding FilterCategories}"
                                   SelectedItem="{Binding SelectedCategoryFilter, Mode=TwoWay}"
                                   DisplayMemberPath="CategoryName"
@@ -186,73 +175,86 @@
                             BorderThickness="1"
                             CornerRadius="8"
                             ClipToBounds="True">
-                        <DataGrid ItemsSource="{Binding Products}"
-                                  SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
-                                  Style="{StaticResource FlatDataGridStyle}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Mã"
-                                                    Binding="{Binding ProductId}"
-                                                    HeaderStyle="{StaticResource CenterColumnHeaderStyle}"
-                                                    ElementStyle="{StaticResource CenterCellTextStyle}"
-                                                    Width="60" />
+                        <Grid>
+                            <DataGrid ItemsSource="{Binding Products}"
+                                      SelectedItem="{Binding SelectedProduct, Mode=TwoWay}"
+                                      Style="{StaticResource FlatDataGridStyle}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Mã"
+                                                        Binding="{Binding ProductId, StringFormat='SP{0:D3}'}"
+                                                        HeaderStyle="{StaticResource CenterColumnHeaderStyle}"
+                                                        ElementStyle="{StaticResource CenterCellTextStyle}"
+                                                        Width="74" />
 
-                                <DataGridTextColumn Header="Tên Món"
-                                                    Binding="{Binding ProductName}"
-                                                    Width="2*" />
+                                    <DataGridTextColumn Header="Tên Món"
+                                                        Binding="{Binding ProductName}"
+                                                        ElementStyle="{StaticResource TrimmedCellTextStyle}"
+                                                        Width="2*" />
 
-                                <DataGridTextColumn Header="Danh Mục"
-                                                    Binding="{Binding CategoryName}"
-                                                    Width="1.3*" />
+                                    <DataGridTextColumn Header="Danh Mục"
+                                                        Binding="{Binding CategoryName}"
+                                                        ElementStyle="{StaticResource TrimmedCellTextStyle}"
+                                                        Width="1.35*" />
 
-                                <DataGridTextColumn Header="Giá Bán"
-                                                    Binding="{Binding Price, StringFormat={}{0:N0}đ}"
-                                                    HeaderStyle="{StaticResource RightColumnHeaderStyle}"
-                                                    ElementStyle="{StaticResource RightCurrencyCellTextStyle}"
-                                                    Width="1.1*" />
+                                    <DataGridTextColumn Header="Giá Bán"
+                                                        Binding="{Binding Price, StringFormat={}{0:N0}đ}"
+                                                        HeaderStyle="{StaticResource RightColumnHeaderStyle}"
+                                                        ElementStyle="{StaticResource RightCurrencyCellTextStyle}"
+                                                        Width="1.05*" />
 
-                                <DataGridTextColumn Header="Giá Vốn"
-                                                    Binding="{Binding CostPrice, StringFormat={}{0:N0}đ}"
-                                                    HeaderStyle="{StaticResource RightColumnHeaderStyle}"
-                                                    ElementStyle="{StaticResource RightCellTextStyle}"
-                                                    Width="1.1*" />
+                                    <DataGridTextColumn x:Name="ColCostPrice"
+                                                        Header="Giá Vốn"
+                                                        Binding="{Binding CostPrice, StringFormat={}{0:N0}đ}"
+                                                        HeaderStyle="{StaticResource RightColumnHeaderStyle}"
+                                                        ElementStyle="{StaticResource RightCellTextStyle}"
+                                                        Width="1.05*" />
 
-                                <DataGridTemplateColumn Header="Trạng Thái" Width="1.6*">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border CornerRadius="6"
-                                                    Padding="8,4"
-                                                    HorizontalAlignment="Left"
-                                                    VerticalAlignment="Center">
-                                                <Border.Style>
-                                                    <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsAvailable}" Value="False">
-                                                                <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Border.Style>
-                                                <TextBlock FontSize="12" FontWeight="SemiBold">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="Đang bán (Available)" />
-                                                            <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                    <DataGridTemplateColumn Header="Trạng Thái" Width="1.15*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="6"
+                                                        Padding="8,4"
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource StatusOkBgBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsAvailable}" Value="False">
-                                                                    <Setter Property="Text" Value="Tạm hết (Out of Stock)" />
-                                                                    <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}" />
+                                                                    <Setter Property="Background" Value="{StaticResource StatusErrBgBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
+                                                    </Border.Style>
+                                                    <TextBlock FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="Đang bán" />
+                                                                <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                                        <Setter Property="Text" Value="Tạm hết" />
+                                                                        <Setter Property="Foreground" Value="{StaticResource StatusErrBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+
+                            <TextBlock Text="Không tìm thấy món phù hợp trong thực đơn."
+                                       FontSize="14"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       Visibility="{Binding HasNoProducts, Converter={StaticResource BoolToVis}}" />
+                        </Grid>
                     </Border>
 
                     <!-- Footer tóm tắt danh sách -->
@@ -291,8 +293,10 @@
             <!-- ============================================================ -->
             <Border Grid.Column="2"
                     Style="{StaticResource FlatCardBorderStyle}"
-                    Padding="16">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    Padding="16,16,6,16">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,0,10,0">
                     <StackPanel>
                         <!-- Tiêu đề Inline Panel -->
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -326,18 +330,24 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE72E;"
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0"
+                                           Text="&#xE72E;"
                                            FontFamily="Segoe MDL2 Assets"
                                            FontSize="14"
                                            Foreground="{StaticResource StatusWarnBrush}"
                                            VerticalAlignment="Top"
                                            Margin="0,2,8,0" />
-                                <TextBlock Text="Tài khoản Nhân viên chỉ có quyền xem thực đơn. Chỉ Chủ quán mới được thêm, sửa hoặc xóa mềm món."
+                                <TextBlock Grid.Column="1"
+                                           Text="Tài khoản Nhân viên chỉ có quyền xem thực đơn. Chỉ Chủ quán mới được thêm, sửa hoặc xóa mềm món."
                                            FontSize="12"
                                            Foreground="{StaticResource StatusWarnBrush}"
                                            TextWrapping="Wrap" />
-                            </StackPanel>
+                            </Grid>
                         </Border>
 
                         <!-- Form nhập liệu sản phẩm (Khóa hoàn toàn nếu IsOwner = False) -->
@@ -359,19 +369,18 @@
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource TextPrimaryBrush}"
                                        Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource FlatComboBoxStyle}"
+                            <ComboBox Style="{StaticResource SharedFlatComboBoxStyle}"
                                       ItemsSource="{Binding Categories}"
                                       SelectedValuePath="CategoryId"
                                       DisplayMemberPath="CategoryName"
                                       SelectedValue="{Binding SelectedCategoryId, Mode=TwoWay}"
                                       Margin="0,0,0,12" />
 
-                            <!-- Giá bán & Giá vốn -->
+                            <!-- Giá bán & Giá vốn (Giá vốn chỉ hiển thị với Chủ quán theo FR-13) -->
                             <Grid Margin="0,0,0,12">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="12" />
-                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0">
@@ -385,7 +394,10 @@
                                              Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
 
-                                <StackPanel Grid.Column="2">
+                                <StackPanel Grid.Column="1"
+                                            Width="120"
+                                            Margin="12,0,0,0"
+                                            Visibility="{Binding IsOwner, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Giá vốn (đ) (*)"
                                                FontSize="13"
                                                FontWeight="SemiBold"

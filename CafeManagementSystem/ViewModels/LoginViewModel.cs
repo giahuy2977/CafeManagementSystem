@@ -232,6 +232,11 @@ namespace CafeManagementSystem.ViewModels
                     ? new OwnerMainWindow()
                     : new StaffMainWindow();
 
+                if (Application.Current != null)
+                {
+                    Application.Current.MainWindow = nextWindow;
+                }
+
                 nextWindow.Show();
                 LoginSucceeded?.Invoke();
             }

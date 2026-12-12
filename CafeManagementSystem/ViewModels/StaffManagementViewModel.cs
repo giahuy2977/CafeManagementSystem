@@ -138,6 +138,11 @@ namespace CafeManagementSystem.ViewModels
             LoadStaffList();
         }
 
+        public void LoadData()
+        {
+            LoadStaffList();
+        }
+
         private void LoadStaffList()
         {
             try
@@ -289,10 +294,9 @@ namespace CafeManagementSystem.ViewModels
 
         private decimal ParseHourlyRate()
         {
-            string raw = (FormHourlyRate ?? string.Empty).Trim().Replace(",", string.Empty);
-            if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal rate) || rate < 0)
+            if (!MoneyHelper.TryParseMoney(FormHourlyRate, out decimal rate, allowEmptyAsZero: false))
             {
-                throw new InvalidOperationException("Mức lương theo giờ phải là số không âm hợp lệ.");
+                throw new InvalidOperationException("Mức lương theo giờ phải là số nguyên không âm hợp lệ (ví dụ: 28000 hoặc 28.000).");
             }
 
             return rate;

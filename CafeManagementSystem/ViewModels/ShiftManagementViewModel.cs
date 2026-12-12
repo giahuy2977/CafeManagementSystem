@@ -68,11 +68,12 @@ namespace CafeManagementSystem.ViewModels
     /// ViewModel điều khiển màn hình Phân ca làm việc & Đối soát chấm công (ShiftManagementView).
     /// Thuộc trách nhiệm của Gia Huy (Bước 4: 04–06/12)
     /// </summary>
-    public class ShiftManagementViewModel : BaseViewModel
+    public class ShiftManagementViewModel : BaseViewModel, IDisposable
     {
         private readonly ShiftService _shiftService;
         private readonly AttendanceService _attendanceService;
         private readonly Func<string, bool> _confirmDelete;
+        private bool _disposed;
 
         private bool _isPopulatingForm;
         private bool _isMonthShiftFilter;
@@ -108,6 +109,9 @@ namespace CafeManagementSystem.ViewModels
 
         public ObservableCollection<StaffOption> AuditStaffOptions { get; } = new();
         public ObservableCollection<Attendance> AuditRecords { get; } = new();
+
+        public bool HasNoShifts => Shifts.Count == 0;
+        public bool HasNoAuditRecords => AuditRecords.Count == 0;
 
         public DateTime ShiftFilterDate
         {
@@ -355,6 +359,8 @@ namespace CafeManagementSystem.ViewModels
             {
                 Shifts.Clear();
                 AuditRecords.Clear();
+                OnPropertyChanged(nameof(HasNoShifts));
+                OnPropertyChanged(nameof(HasNoAuditRecords));
                 UpdateAuditSummary(0, 0m, 0m);
                 SetShiftStatusMessage(ex.Message, isError: true);
                 SetAuditStatusMessage(ex.Message, isError: true);
@@ -446,6 +452,8 @@ namespace CafeManagementSystem.ViewModels
             {
                 Shifts.Add(shift);
             }
+
+            OnPropertyChanged(nameof(HasNoShifts));
         }
 
         private void LoadAuditSafely()
@@ -482,6 +490,7 @@ namespace CafeManagementSystem.ViewModels
                 AuditRecords.Add(item);
             }
 
+            OnPropertyChanged(nameof(HasNoAuditRecords));
             int totalShifts = records.Count;
             decimal totalHours = records.Sum(x => x.WorkHours);
             decimal totalPayroll = records.Sum(x => x.ShiftWage);
@@ -714,6 +723,13 @@ namespace CafeManagementSystem.ViewModels
         {
             IsAuditErrorMessage = false;
             AuditStatusMessage = string.Empty;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            UserSession.SessionChanged -= LoadData;
         }
 
         private static (DateTime WeekStart, DateTime WeekEnd) GetWeekRange(DateTime date)

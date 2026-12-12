@@ -30,11 +30,12 @@ namespace CafeManagementSystem.ViewModels
     /// ViewModel điều khiển màn hình Chấm công nhân viên (AttendanceView).
     /// Thuộc trách nhiệm của Gia Huy (Bước 4: 01–03/12)
     /// </summary>
-    public class AttendanceViewModel : BaseViewModel
+    public class AttendanceViewModel : BaseViewModel, IDisposable
     {
         private readonly AttendanceService _attendanceService;
         private int _currentAccountId;
         private decimal _hourlyRate;
+        private bool _disposed;
 
         private string _currentDateText = string.Empty;
         private string _todayShiftText = "Ca hôm nay: Đang kiểm tra...";
@@ -50,6 +51,8 @@ namespace CafeManagementSystem.ViewModels
 
         public ObservableCollection<MonthFilterOption> MonthOptions { get; } = new();
         public ObservableCollection<Attendance> AttendanceHistory { get; } = new();
+
+        public bool HasNoHistory => AttendanceHistory.Count == 0;
 
         public string CurrentDateText
         {
@@ -190,6 +193,7 @@ namespace CafeManagementSystem.ViewModels
                     ShiftStatusText = "Chưa xác định nhân viên";
                     IsCheckedIn = false;
                     AttendanceHistory.Clear();
+                    OnPropertyChanged(nameof(HasNoHistory));
                     UpdateSummary(0, 0m);
                     return;
                 }
@@ -252,6 +256,7 @@ namespace CafeManagementSystem.ViewModels
                 AttendanceHistory.Add(item);
             }
 
+            OnPropertyChanged(nameof(HasNoHistory));
             int completedOrTotalShifts = records.Count;
             decimal totalHours = records.Sum(x => x.WorkHours);
             UpdateSummary(completedOrTotalShifts, totalHours);
@@ -323,12 +328,19 @@ namespace CafeManagementSystem.ViewModels
         {
             var viCulture = CultureInfo.GetCultureInfo("vi-VN");
             TotalShiftCountText = $"{shiftCount} ca";
-            TotalWorkHoursText = $"{totalHours:N2} giờ";
+            TotalWorkHoursText = $"{totalHours.ToString("N2", viCulture)} giờ";
 
             decimal salary = Math.Round(totalHours * _hourlyRate, 0);
             string rateStr = _hourlyRate.ToString("N0", viCulture);
             string salaryStr = salary.ToString("N0", viCulture);
             EstimatedSalaryText = $"Lương tạm tính ({rateStr}đ/h): {salaryStr}đ";
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            UserSession.SessionChanged -= LoadData;
         }
 
         private void SetStatusMessage(string message, bool isError)

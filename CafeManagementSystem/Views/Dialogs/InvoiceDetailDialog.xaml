@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:CafeManagementSystem.Views.Dialogs"
         mc:Ignorable="d"
-        Title="InvoiceDetailDialog" Height="460" Width="640"
+        Title="Chi tiết hóa đơn" Height="460" Width="640"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="{StaticResource SurfaceCardBrush}"
@@ -73,6 +73,7 @@
                     <!-- Cột 1: Tên món -->
                     <DataGridTextColumn Header="Sản phẩm"
                                         Binding="{Binding ProductName}"
+                                        ElementStyle="{StaticResource TrimmedCellTextStyle}"
                                         Width="1.8*" />
 
                     <!-- Cột 2: Số lượng -->
@@ -174,7 +175,6 @@
             <Button Content="Đóng"
                     Width="120"
                     IsCancel="True"
-                    Command="{Binding CloseDialogCommand}"
                     Click="CloseButton_Click"
                     Style="{StaticResource SecondaryButtonStyle}"
                     HorizontalAlignment="Center" />

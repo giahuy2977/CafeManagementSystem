@@ -11,18 +11,18 @@ using CafeManagementSystem.Views;
 namespace CafeManagementSystem.ViewModels
 {
     /// <summary>
-    /// ViewModel điều khiển màn hình Cài đặt & Đổi mật khẩu (SettingsView).
+    /// ViewModel điều khiển màn hình Cài đặt &amp; Đổi mật khẩu (SettingsView).
+    /// Hỗ trợ đổi màu nhấn chủ đạo (DynamicResource) và cỡ chữ hiển thị trực tiếp trên các cửa sổ đang mở.
     /// </summary>
-    public class SettingsViewModel : BaseViewModel
+    public class SettingsViewModel : BaseViewModel, IDisposable
     {
         private readonly AuthenticationService _authService;
+        private bool _disposed;
 
         private string _userInitials = "NV";
         private string _currentUserName = "Người dùng";
+        private string _currentUserEmail = string.Empty;
         private string _currentUserRole = Account.RoleStaff;
-
-        private bool _isLightTheme = true;
-        private bool _isDarkTheme;
 
         private bool _isEspressoAccent = true;
         private bool _isWalnutAccent;
@@ -35,6 +35,7 @@ namespace CafeManagementSystem.ViewModels
         private string _currentPassword = string.Empty;
         private string _newPassword = string.Empty;
         private string _confirmPassword = string.Empty;
+        private string _settingsStatusMessage = string.Empty;
 
         public string UserInitials
         {
@@ -48,22 +49,16 @@ namespace CafeManagementSystem.ViewModels
             set => SetProperty(ref _currentUserName, value);
         }
 
+        public string CurrentUserEmail
+        {
+            get => _currentUserEmail;
+            set => SetProperty(ref _currentUserEmail, value);
+        }
+
         public string CurrentUserRole
         {
             get => _currentUserRole;
             set => SetProperty(ref _currentUserRole, value);
-        }
-
-        public bool IsLightTheme
-        {
-            get => _isLightTheme;
-            set => SetProperty(ref _isLightTheme, value);
-        }
-
-        public bool IsDarkTheme
-        {
-            get => _isDarkTheme;
-            set => SetProperty(ref _isDarkTheme, value);
         }
 
         public bool IsEspressoAccent
@@ -120,6 +115,20 @@ namespace CafeManagementSystem.ViewModels
             set => SetProperty(ref _confirmPassword, value);
         }
 
+        public string SettingsStatusMessage
+        {
+            get => _settingsStatusMessage;
+            set
+            {
+                if (SetProperty(ref _settingsStatusMessage, value))
+                {
+                    OnPropertyChanged(nameof(HasSettingsStatusMessage));
+                }
+            }
+        }
+
+        public bool HasSettingsStatusMessage => !string.IsNullOrWhiteSpace(SettingsStatusMessage);
+
         public event Action? PasswordsCleared;
 
         public ICommand LogoutCommand { get; }
@@ -138,6 +147,12 @@ namespace CafeManagementSystem.ViewModels
             ApplySettingsCommand = new RelayCommand(ExecuteApplySettings);
             ChangePasswordCommand = new RelayCommand(ExecuteChangePassword);
 
+            UserSession.SessionChanged += OnSessionChanged;
+            RefreshUserInfo();
+        }
+
+        private void OnSessionChanged()
+        {
             RefreshUserInfo();
         }
 
@@ -147,14 +162,16 @@ namespace CafeManagementSystem.ViewModels
             if (account == null)
             {
                 CurrentUserName = "Chưa đăng nhập";
-                CurrentUserRole = "Guest";
-                UserInitials = "GU";
+                CurrentUserEmail = string.Empty;
+                CurrentUserRole = "Khách";
+                UserInitials = "KH";
                 return;
             }
 
             CurrentUserName = string.IsNullOrWhiteSpace(account.DisplayName)
                 ? account.Username
                 : account.DisplayName;
+            CurrentUserEmail = account.Email;
             CurrentUserRole = account.IsOwner ? "Chủ quán (Owner)" : "Nhân viên (Staff)";
             UserInitials = BuildInitials(CurrentUserName);
         }
@@ -175,9 +192,14 @@ namespace CafeManagementSystem.ViewModels
             _authService.Logout();
 
             var loginWindow = new LoginWindow();
+            if (Application.Current != null)
+            {
+                Application.Current.MainWindow = loginWindow;
+            }
+
             loginWindow.Show();
 
-            foreach (Window window in Application.Current.Windows.OfType<Window>().ToList())
+            foreach (Window window in Application.Current?.Windows.OfType<Window>().ToList() ?? Enumerable.Empty<Window>())
             {
                 if (window is OwnerMainWindow || window is StaffMainWindow)
                 {
@@ -190,34 +212,36 @@ namespace CafeManagementSystem.ViewModels
         {
             try
             {
+                (string primaryHex, string primaryDarkHex, string accentLabel) = IsWalnutAccent
+                    ? ("#7A4B2F", "#5D3721", "Nâu Walnut")
+                    : IsLightBrownAccent
+                        ? ("#8B5E3C", "#6E482C", "Nâu sáng")
+                        : ("#4A2E1F", "#33201A", "Espresso");
+
+                double targetFontSize = IsSmallFont
+                    ? 12d
+                    : IsLargeFont
+                        ? 16d
+                        : 14d;
+
                 if (Application.Current?.Resources != null)
                 {
-                    string primaryHex = IsWalnutAccent
-                        ? "#7A4B2F"
-                        : IsLightBrownAccent
-                            ? "#8B5E3C"
-                            : "#4A2E1F";
+                    var primaryBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(primaryHex));
+                    var primaryDarkBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(primaryDarkHex));
+                    primaryBrush.Freeze();
+                    primaryDarkBrush.Freeze();
 
-                    Application.Current.Resources["PrimaryBrush"] =
-                        new SolidColorBrush((Color)ColorConverter.ConvertFromString(primaryHex));
+                    Application.Current.Resources["PrimaryBrush"] = primaryBrush;
+                    Application.Current.Resources["PrimaryDarkBrush"] = primaryDarkBrush;
+                    Application.Current.Resources["AppBaseFontSize"] = targetFontSize;
 
-                    if (IsDarkTheme)
+                    foreach (Window window in Application.Current.Windows.OfType<Window>())
                     {
-                        Application.Current.Resources["AppBackgroundBrush"] =
-                            new SolidColorBrush((Color)ColorConverter.ConvertFromString("#E6D6C6"));
-                    }
-                    else
-                    {
-                        Application.Current.Resources["AppBackgroundBrush"] =
-                            new SolidColorBrush((Color)ColorConverter.ConvertFromString("#F1EAE3"));
+                        window.FontSize = targetFontSize;
                     }
                 }
 
-                MessageBox.Show(
-                    "Đã áp dụng cài đặt hiển thị.",
-                    "Cài đặt",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                SettingsStatusMessage = $"Đã áp dụng tông màu {accentLabel} và cỡ chữ {targetFontSize:0}pt cho giao diện hiện tại.";
             }
             catch (Exception ex)
             {
@@ -261,6 +285,13 @@ namespace CafeManagementSystem.ViewModels
             {
                 MessageBox.Show(ex.Message, "Không thể đổi mật khẩu", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            UserSession.SessionChanged -= OnSessionChanged;
         }
 
         private static string BuildInitials(string name)
